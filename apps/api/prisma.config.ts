@@ -14,6 +14,7 @@ export default defineConfig({
     output: path.join(__dirname, "src/generated/prisma"),
   },
   datasource: {
-    url: "postgresql://azctea:Sj04013606@localhost:5432/azctea?schema=public",
+    // 从环境变量读取 DATABASE_URL，若未设置则回退到 azctea 用户连接（开发）
+    url: process.env.DATABASE_URL || "postgresql://azctea:Sj04013606@localhost:5432/azctea?schema=public",
   },
 });

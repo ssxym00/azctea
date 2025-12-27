@@ -26,6 +26,13 @@ enum AdoptionType {
   ENTERPRISE
 }
 
+// 人员角色枚举
+enum PersonnelRole {
+  RECORDER
+  HARVEST_LEAD
+  TEA_MASTER
+}
+
 // 用户/管理员模型
 model User {
   id        Int       @id @default(autoincrement())
@@ -142,4 +149,16 @@ model Adoption {
   plot   Plot  @relation(fields: [plotId], references: [id], onDelete: Cascade)
 
   @@map("adoptions")
+}
+
+// 人员管理模型
+model Personnel {
+  id        Int           @id @default(autoincrement())
+  name      String
+  role      PersonnelRole
+  avatar    String?       // 头像 URL 存储在 COS
+  experienceYears Int?    // TEA_MASTER 专用，可选
+  createdAt DateTime      @default(now())
+
+  @@map("personnel")
 }

@@ -43,6 +43,77 @@ class ApiClient {
       return [];
     }
   }
+  /**
+   * 获取所有人员（Personnel）
+   */
+  async getPersonnel(): Promise<Array<{ id: number; name: string; role: string; avatar?: string }>> {
+    try {
+      const res = await fetch(`${this.baseUrl}/personnel`, { cache: 'no-store' });
+      if (!res.ok) return [];
+      const result = await res.json();
+      if (!result.success || !result.data) return [];
+      return result.data as Array<{ id: number; name: string; role: string; avatar?: string }>;
+    } catch (e) {
+      console.error('获取人员列表失败', e);
+      return [];
+    }
+  }
+
+  /**
+   * 创建人员，支持 multipart/form-data（包含 avatar 文件）
+   */
+  async createPersonnel(formData: FormData): Promise<{ id: number; name: string; role: string; avatar?: string } | null> {
+    try {
+      const res = await fetch(`${this.baseUrl}/personnel`, {
+        method: 'POST',
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('创建人员失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('上传并创建人员失败', e);
+      return null;
+    }
+  }
+
+  /**
+   * 更新人员（支持 multipart/form-data）
+   */
+  async updatePersonnel(id: number, formData: FormData): Promise<{ id: number; name: string; role: string; avatar?: string } | null> {
+    try {
+      const res = await fetch(`${this.baseUrl}/personnel/${id}`, {
+        method: 'PUT',
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('更新人员失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('更新人员失败', e);
+      return null;
+    }
+  }
+
+  /**
+   * 删除人员
+   */
+  async deletePersonnel(id: number): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.baseUrl}/personnel/${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      return res.ok && json.success;
+    } catch (e) {
+      console.error('删除人员失败', e);
+      return false;
+    }
+  }
 }
 
 // 创建全局 API 客户端实例

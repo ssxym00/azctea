@@ -1,14 +1,17 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import { ApiResponse } from '@azctea/shared';
+
+// Verify COS env loaded
+console.log('COS Bucket Env Check:', process.env.TENCENT_BUCKET ? 'Loaded' : 'Missing');
 
 // 导入路由
 import plotRoutes from './routes/plot.routes';
 import authRoutes from './routes/auth.routes';
+import personnelRoutes from './routes/personnel.routes';
 
-// 加载环境变量
-dotenv.config();
+// 环境变量已通过 import 'dotenv/config' 加载
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -41,6 +44,7 @@ app.get('/health', (req, res) => {
 // API 路由
 app.use('/api/plots', plotRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/personnel', personnelRoutes);
 
 // 404 处理
 app.use('*', (req, res) => {
