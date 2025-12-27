@@ -18,6 +18,19 @@ export interface Plot {
   status: string;
 }
 
+// 茶叶品类相关
+export interface TeaCategory {
+  id: string;
+  name: string;
+  description: string;
+  imageUrl?: string;
+  harvestPeriod: string;
+  yieldPercentage: number;
+  sortOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 // 采摘记录相关
 export interface HarvestRecord {
   id: string;
@@ -89,6 +102,17 @@ export interface CreatePlotInput {
 }
 
 export interface UpdatePlotInput extends Partial<CreatePlotInput> {}
+
+export interface CreateTeaCategoryInput {
+  name: string;
+  description: string;
+  imageUrl?: string;
+  harvestPeriod: string;
+  yieldPercentage?: number;
+  sortOrder?: number;
+}
+
+export interface UpdateTeaCategoryInput extends Partial<CreateTeaCategoryInput> {}
 
 export interface CreateHarvestInput {
   date: Date;

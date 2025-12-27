@@ -65,6 +65,21 @@ model Plot {
   @@map("plots")
 }
 
+// 茶叶品类模型
+model TeaCategory {
+  id             String   @id @default(cuid())
+  name           String   // 品类名称，如"明前茶"
+  description    String   // 品类描述
+  imageUrl       String?  // 封面图片 URL
+  harvestPeriod  String   // 采摘时期，如"3.20-4.4"
+  yieldPercentage Int     // 产量百分比，如7
+  sortOrder      Int      @default(0) // 排序顺序
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("tea_categories")
+}
+
 // 采摘记录模型
 model HarvestRecord {
   id      String   @id @default(cuid())

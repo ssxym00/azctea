@@ -1,4 +1,4 @@
-import { ApiResponse, Plot } from '@azctea/shared';
+import { ApiResponse, Plot, TeaCategory } from '@azctea/shared';
 
 /**
  * API 客户端封装
@@ -196,6 +196,118 @@ class ApiClient {
     } catch (e) {
       console.error('删除人员失败', e);
       return false;
+    }
+  }
+
+  /**
+   * 获取所有茶叶品类
+   */
+  async getCategories(): Promise<TeaCategory[]> {
+    try {
+      const response = await fetch(`${this.baseUrl}/categories`, {
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        console.warn('获取茶叶品类失败:', response.status, response.statusText);
+        return [];
+      }
+
+      const result: ApiResponse<TeaCategory[]> = await response.json();
+
+      if (!result.success || !result.data) {
+        console.warn('API 返回失败:', result.error);
+        return [];
+      }
+
+      return result.data;
+    } catch (error) {
+      console.error('获取茶叶品类时发生网络错误:', error);
+      return [];
+    }
+  }
+
+  /**
+   * 创建茶叶品类
+   */
+  async createCategory(data: Partial<TeaCategory>): Promise<TeaCategory | null> {
+    try {
+      const res = await fetch(`${this.baseUrl}/categories`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('创建茶叶品类失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('创建茶叶品类失败', e);
+      return null;
+    }
+  }
+
+  /**
+   * 更新茶叶品类
+   */
+  async updateCategory(id: string, data: Partial<TeaCategory>): Promise<TeaCategory | null> {
+    try {
+      const res = await fetch(`${this.baseUrl}/categories/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('更新茶叶品类失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('更新茶叶品类失败', e);
+      return null;
+    }
+  }
+
+  /**
+   * 删除茶叶品类
+   */
+  async deleteCategory(id: string): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.baseUrl}/categories/${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      return res.ok && json.success;
+    } catch (e) {
+      console.error('删除茶叶品类失败', e);
+      return false;
+    }
+  }
+
+  /**
+   * 上传茶叶品类封面图片
+   */
+  async uploadCategoryImage(file: File): Promise<string | null> {
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch(`${this.baseUrl}/categories/upload`, {
+        method: 'POST',
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('上传茶叶品类图片失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('上传茶叶品类图片失败', e);
+      return null;
     }
   }
 }

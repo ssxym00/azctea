@@ -1,9 +1,10 @@
  'use client';
 
- import React, { useEffect, useState, useMemo } from 'react';
- import { MapPin, Mountain, Leaf, Layers, ChevronRight, Plus, Trash2, RefreshCw, MousePointerClick } from 'lucide-react';
- import Link from 'next/link';
- import { apiClient } from '@/lib/api-client';
+import React, { useEffect, useState, useMemo } from 'react';
+import { MapPin, Mountain, Leaf, Layers, ChevronRight, Plus, Trash2, RefreshCw, MousePointerClick } from 'lucide-react';
+import Link from 'next/link';
+import { apiClient } from '@/lib/api-client';
+import { TeaCategory } from '@azctea/shared';
 
 type Plot = {
   id: string;
@@ -25,13 +26,17 @@ const NEW_PLOT_TEMPLATE: Plot = {
  export default function LandingAdminPage() {
   const [activeTab, setActiveTab] = useState<'plots' | 'categories' | 'backgrounds' | 'footer'>('plots');
   const [plots, setPlots] = useState<Plot[]>([]);
+  const [categories, setCategories] = useState<TeaCategory[]>([]);
   const [selectedPlotId, setSelectedPlotId] = useState<string | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
   // form state
   const [form, setForm] = useState<Partial<Plot>>({});
+  const [categoryForm, setCategoryForm] = useState<Partial<TeaCategory>>({});
 
   // delete confirmation state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showCategoryDeleteConfirm, setShowCategoryDeleteConfirm] = useState(false);
 
   // switch active confirmation state
   const [showSwitchAlert, setShowSwitchAlert] = useState(false);
@@ -42,6 +47,7 @@ const NEW_PLOT_TEMPLATE: Plot = {
 
   useEffect(() => {
     loadPlots();
+    loadCategories();
   }, []);
 
   const loadPlots = async () => {
@@ -50,6 +56,15 @@ const NEW_PLOT_TEMPLATE: Plot = {
       setPlots(data);
     } catch (e) {
       console.error('loadPlots error', e);
+    }
+  };
+
+  const loadCategories = async () => {
+    try {
+      const data = await apiClient.getCategories();
+      setCategories(data);
+    } catch (e) {
+      console.error('loadCategories error', e);
     }
   };
 
@@ -124,6 +139,79 @@ const NEW_PLOT_TEMPLATE: Plot = {
     setShowDeleteConfirm(false);
   };
 
+  const handleSaveCategory = async () => {
+    const payload = {
+      name: categoryForm.name || '',
+      description: categoryForm.description || '',
+      imageUrl: categoryForm.imageUrl,
+      harvestPeriod: categoryForm.harvestPeriod || '',
+      yieldPercentage: categoryForm.yieldPercentage || 0,
+      sortOrder: categoryForm.sortOrder || 0,
+    };
+    try {
+      if (selectedCategoryId === 'new') {
+        // Create new category
+        const newCategory = await apiClient.createCategory(payload);
+        await loadCategories();
+        // After creation, select the newly created category
+        if (newCategory && newCategory.id) {
+          setSelectedCategoryId(newCategory.id);
+          setCategoryForm(newCategory);
+        }
+        setToast({
+          type: 'success',
+          text: '茶叶品类创建成功',
+          description: '新品类已添加到列表中'
+        });
+        setTimeout(() => setToast(null), 3000);
+      } else {
+        // Update existing category
+        await apiClient.updateCategory(selectedCategoryId!, payload);
+        await loadCategories();
+        setToast({
+          type: 'success',
+          text: '保存成功',
+          description: '茶叶品类信息已更新'
+        });
+        setTimeout(() => setToast(null), 3000);
+      }
+    } catch (e) {
+      console.error(e);
+      setToast({
+        type: 'error',
+        text: '保存失败',
+        description: '请检查输入信息后重试'
+      });
+      setTimeout(() => setToast(null), 3000);
+    }
+  };
+
+  const handleDeleteCategory = async () => {
+    if (!selectedCategoryId || selectedCategoryId === 'new') return;
+
+    try {
+      await apiClient.deleteCategory(selectedCategoryId);
+      await loadCategories();
+      setSelectedCategoryId(null);
+      setCategoryForm({});
+      setToast({
+        type: 'success',
+        text: '茶叶品类删除成功',
+        description: '品类及其封面图片已被删除'
+      });
+      setTimeout(() => setToast(null), 3000);
+    } catch (e) {
+      console.error('delete category error', e);
+      setToast({
+        type: 'error',
+        text: '删除失败',
+        description: '请稍后重试'
+      });
+      setTimeout(() => setToast(null), 3000);
+    }
+    setShowCategoryDeleteConfirm(false);
+  };
+
   const selectedPlot = selectedPlotId === 'new'
     ? NEW_PLOT_TEMPLATE
     : plots.find((p) => p.id === selectedPlotId) ?? null;
@@ -165,7 +253,10 @@ const NEW_PLOT_TEMPLATE: Plot = {
              地块信息
            </button>
            <button
-             onClick={() => setActiveTab('categories')}
+             onClick={() => {
+               setActiveTab('categories');
+               loadCategories();
+             }}
              className={`px-3 py-1 rounded-md ${activeTab === 'categories' ? 'bg-green-50 border border-green-200' : 'text-slate-600'}`}
            >
              品类管理
@@ -703,6 +794,286 @@ const NEW_PLOT_TEMPLATE: Plot = {
                  <MousePointerClick className="h-16 w-16 text-slate-300 mb-4" />
                  <h3 className="text-lg font-medium text-slate-600 mb-2">请在左侧选择地块进行编辑</h3>
                  <p className="text-sm text-slate-500">点击左侧的地块列表项来开始编辑</p>
+               </div>
+             )}
+           </main>
+         </div>
+       )}
+
+       {activeTab === 'categories' && (
+         <div className="lg:flex lg:space-x-6">
+           {/* Left Sidebar */}
+           <aside className="lg:w-1/4 bg-white rounded-xl border p-4 shadow-sm">
+             <div className="flex items-center justify-between mb-4">
+               <h3 className="text-lg font-semibold">茶叶品类列表</h3>
+               <button
+                 className="inline-flex items-center p-2 rounded-md text-green-600 hover:bg-green-50"
+                 onClick={() => {
+                   // new category - use template
+                   setSelectedCategoryId('new');
+                   setCategoryForm({
+                     id: 'new',
+                     name: '',
+                     description: '',
+                     harvestPeriod: '',
+                     yieldPercentage: 0,
+                     sortOrder: 0,
+                   });
+                 }}
+               >
+                 <Plus className="h-5 w-5" />
+               </button>
+             </div>
+
+             <ul className="space-y-2">
+               {categories.map((category) => (
+                 <li
+                   key={category.id}
+                   onClick={() => {
+                     setSelectedCategoryId(category.id);
+                     setCategoryForm(category);
+                   }}
+                   className={`cursor-pointer p-3 rounded-md flex items-center justify-between ${
+                     selectedCategoryId === category.id ? 'bg-green-50 border-l-4 border-green-600' : 'hover:bg-slate-50'
+                   }`}
+                 >
+                   <div>
+                     <div className="font-medium">{category.name}</div>
+                     <div className="text-xs text-slate-500">
+                       产量 {category.yieldPercentage}%
+                     </div>
+                   </div>
+                   <ChevronRight className="h-4 w-4 text-slate-400" />
+                 </li>
+               ))}
+             </ul>
+           </aside>
+
+           {/* Right Editor */}
+           <main className="lg:w-3/4 mt-4 lg:mt-0">
+             {selectedCategoryId ? (
+               <>
+                 <div className="bg-white rounded-xl border p-4 shadow-sm mb-4 flex items-center justify-between">
+                   <div>
+                     <h2 className="text-xl font-semibold">编辑：{categoryForm?.name || '新建茶叶品类'}</h2>
+                     <p className="text-sm text-slate-500">编辑茶叶品类信息</p>
+                   </div>
+                   <div>
+                     <button
+                       className="bg-green-600 text-white px-4 py-2 rounded-md"
+                       onClick={handleSaveCategory}
+                     >
+                       保存更改
+                     </button>
+                   </div>
+                 </div>
+
+                 {/* Card: Basic Info */}
+                 <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+                   <h3 className="font-semibold mb-3">基本信息</h3>
+                   <div className="space-y-4">
+                     <div>
+                       <label className="text-sm text-slate-600">品类名称</label>
+                       <input
+                         className="mt-1 block w-full border rounded-md px-3 py-2"
+                         value={categoryForm?.name ?? ''}
+                         onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                       />
+                     </div>
+                     <div>
+                       <label className="text-sm text-slate-600">品类描述</label>
+                       <textarea
+                         className="mt-1 block w-full border rounded-md px-3 py-2 h-24"
+                         value={categoryForm?.description ?? ''}
+                         onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })}
+                         placeholder="描述茶叶品类的特点..."
+                       />
+                     </div>
+                   </div>
+                 </div>
+
+                 {/* Card: Visual */}
+                 <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+                   <h3 className="font-semibold mb-3">封面图片</h3>
+                   <div className="space-y-3">
+                     {categoryForm?.imageUrl && (
+                       <div className="relative h-32 rounded overflow-hidden">
+                         <img src={categoryForm.imageUrl} alt="Category cover" className="w-full h-full object-cover" />
+                         <div className="absolute top-1 right-1 flex gap-2">
+                           <label className="bg-white p-1 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" title="替换">
+                             <RefreshCw className="h-4 w-4 text-blue-600" />
+                             <input
+                               type="file"
+                               accept="image/*"
+                               className="hidden"
+                               onChange={async (e) => {
+                                 const file = e.target.files?.[0];
+                                 if (!file) return;
+                                 try {
+                                   const url = await apiClient.uploadCategoryImage(file);
+                                   if (url) {
+                                     setCategoryForm({ ...categoryForm, imageUrl: url });
+                                   } else {
+                                     setToast({
+                                       type: 'error',
+                                       text: '替换失败',
+                                       description: `文件: ${file.name}`
+                                     });
+                                     setTimeout(() => setToast(null), 3000);
+                                   }
+                                 } catch (err) {
+                                   console.error(err);
+                                   setToast({
+                                     type: 'error',
+                                     text: '替换失败',
+                                     description: `文件: ${file.name}`
+                                   });
+                                   setTimeout(() => setToast(null), 3000);
+                                 }
+                               }}
+                             />
+                           </label>
+                           <button
+                             className="bg-white p-1 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                             onClick={() => {
+                               setCategoryForm({ ...categoryForm, imageUrl: undefined });
+                             }}
+                             title="删除"
+                           >
+                             <Trash2 className="h-4 w-4 text-red-600" />
+                           </button>
+                         </div>
+                       </div>
+                     )}
+
+                     {!categoryForm?.imageUrl && (
+                       <div className="h-24 rounded border-dashed border-2 border-slate-200 flex items-center justify-center text-slate-400">
+                         <label className="cursor-pointer">
+                           上传封面图片
+                           <input
+                             type="file"
+                             accept="image/*"
+                             className="hidden"
+                             onChange={async (e) => {
+                               const file = e.target.files?.[0];
+                               if (!file) return;
+                               try {
+                                 const url = await apiClient.uploadCategoryImage(file);
+                                 if (url) {
+                                   setCategoryForm({ ...categoryForm, imageUrl: url });
+                                 } else {
+                                   setToast({
+                                     type: 'error',
+                                     text: '上传失败',
+                                     description: `文件: ${file.name}`
+                                   });
+                                   setTimeout(() => setToast(null), 3000);
+                                 }
+                               } catch (err) {
+                                 console.error(err);
+                                 setToast({
+                                   type: 'error',
+                                   text: '上传失败',
+                                   description: `文件: ${file.name}`
+                                 });
+                                 setTimeout(() => setToast(null), 3000);
+                               }
+                             }}
+                           />
+                         </label>
+                       </div>
+                     )}
+                   </div>
+                 </div>
+
+                 {/* Card: Details */}
+                 <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+                   <h3 className="font-semibold mb-3">品类详情</h3>
+                   <div className="grid grid-cols-2 gap-4">
+                     <div>
+                       <label className="text-sm text-slate-600">采摘时期</label>
+                       <input
+                         className="mt-1 block w-full border rounded-md px-3 py-2"
+                         value={categoryForm?.harvestPeriod ?? ''}
+                         onChange={(e) => setCategoryForm({ ...categoryForm, harvestPeriod: e.target.value })}
+                         placeholder="例如: 3.20-4.4"
+                       />
+                     </div>
+                     <div>
+                       <label className="text-sm text-slate-600">产量百分比 (%)</label>
+                       <input
+                         type="number"
+                         className="mt-1 block w-full border rounded-md px-3 py-2"
+                         value={categoryForm?.yieldPercentage ?? ''}
+                         onChange={(e) => setCategoryForm({ ...categoryForm, yieldPercentage: Number(e.target.value) || 0 })}
+                         placeholder="7"
+                         min="0"
+                         max="100"
+                       />
+                     </div>
+                     <div className="col-span-2">
+                       <label className="text-sm text-slate-600">排序顺序</label>
+                       <input
+                         type="number"
+                         className="mt-1 block w-full border rounded-md px-3 py-2"
+                         value={categoryForm?.sortOrder ?? ''}
+                         onChange={(e) => setCategoryForm({ ...categoryForm, sortOrder: Number(e.target.value) || 0 })}
+                         placeholder="0"
+                         min="0"
+                       />
+                     </div>
+                   </div>
+                 </div>
+
+                 {/* Danger Zone - Delete Category */}
+                 {selectedCategoryId && selectedCategoryId !== 'new' && (
+                   <div className="mt-8 pt-6 border-t border-red-200">
+                     <div className="flex justify-between items-center">
+                       <div>
+                         <h4 className="text-sm font-medium text-red-600">删除此茶叶品类</h4>
+                         <p className="text-xs text-slate-500">此操作不可逆，将删除品类及其封面图片。</p>
+                       </div>
+                       <button
+                         className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm"
+                         onClick={() => setShowCategoryDeleteConfirm(true)}
+                       >
+                         删除品类
+                       </button>
+                     </div>
+                   </div>
+                 )}
+
+                 {/* Category Delete Confirmation Dialog */}
+                 {showCategoryDeleteConfirm && (
+                   <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                     <div className="bg-white rounded-lg p-6 max-w-md mx-4">
+                       <h3 className="text-lg font-semibold text-slate-900 mb-2">确认删除？</h3>
+                       <p className="text-sm text-slate-600 mb-6">
+                         这将永久删除该茶叶品类及封面图片。此操作不可逆。
+                       </p>
+                       <div className="flex justify-end gap-3">
+                         <button
+                           className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800"
+                           onClick={() => setShowCategoryDeleteConfirm(false)}
+                         >
+                           取消
+                         </button>
+                         <button
+                           className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm"
+                           onClick={handleDeleteCategory}
+                         >
+                           删除
+                         </button>
+                       </div>
+                     </div>
+                   </div>
+                 )}
+               </>
+             ) : (
+               <div className="bg-white rounded-xl border p-8 shadow-sm flex flex-col items-center justify-center text-center h-96">
+                 <MousePointerClick className="h-16 w-16 text-slate-300 mb-4" />
+                 <h3 className="text-lg font-medium text-slate-600 mb-2">请在左侧选择茶叶品类进行编辑</h3>
+                 <p className="text-sm text-slate-500">点击左侧的品类列表项来开始编辑</p>
                </div>
              )}
            </main>

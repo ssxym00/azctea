@@ -10,6 +10,7 @@ console.log('COS Bucket Env Check:', process.env.TENCENT_BUCKET ? 'Loaded' : 'Mi
 import plotRoutes from './routes/plot.routes';
 import authRoutes from './routes/auth.routes';
 import personnelRoutes from './routes/personnel.routes';
+import categoryRoutes from './routes/categories.routes';
 
 // 环境变量已通过 import 'dotenv/config' 加载
 
@@ -43,6 +44,7 @@ app.get('/health', (req, res) => {
 
 // API 路由
 app.use('/api/plots', plotRoutes);
+app.use('/api/categories', categoryRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/personnel', personnelRoutes);
 
@@ -77,4 +79,9 @@ app.listen(PORT, () => {
   console.log(`   GET  /api/plots/:id - 获取地块详情`);
   console.log(`   PUT  /api/plots/:id - 更新地块`);
   console.log(`   DELETE /api/plots/:id - 删除地块`);
+  console.log(`   GET  /api/categories - 获取所有茶叶品类`);
+  console.log(`   POST /api/categories - 创建茶叶品类`);
+  console.log(`   GET  /api/categories/:id - 获取茶叶品类详情`);
+  console.log(`   PUT  /api/categories/:id - 更新茶叶品类`);
+  console.log(`   DELETE /api/categories/:id - 删除茶叶品类`);
 });
