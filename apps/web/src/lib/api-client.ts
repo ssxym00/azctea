@@ -44,6 +44,90 @@ class ApiClient {
     }
   }
   /**
+   * Get single plot
+   */
+  async getPlot(id: string): Promise<Plot | null> {
+    try {
+      const res = await fetch(`${this.baseUrl}/plots/${id}`, { cache: 'no-store' });
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json.success || !json.data) return null;
+      return json.data as Plot;
+    } catch (e) {
+      console.error('getPlot error', e);
+      return null;
+    }
+  }
+
+  /**
+   * Create plot (images: string[] as URLs)
+   */
+  async createPlot(payload: { name: string; location: string; elevation: string; variety: string; soilType: string; images?: string[]; status?: string }) {
+    try {
+      const res = await fetch(`${this.baseUrl}/plots`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) return null;
+      return json.data;
+    } catch (e) {
+      console.error('createPlot error', e);
+      return null;
+    }
+  }
+
+  /**
+   * Update plot
+   */
+  async updatePlot(id: string, payload: Partial<{ name: string; location: string; elevation: string; variety: string; soilType: string; images?: string[]; status?: string }>) {
+    try {
+      const res = await fetch(`${this.baseUrl}/plots/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) return null;
+      return json.data;
+    } catch (e) {
+      console.error('updatePlot error', e);
+      return null;
+    }
+  }
+
+  /**
+   * Delete plot
+   */
+  async deletePlot(id: string): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.baseUrl}/plots/${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      return res.ok && json.success;
+    } catch (e) {
+      console.error('deletePlot error', e);
+      return false;
+    }
+  }
+
+  /**
+   * Upload plot image (multipart)
+   */
+  async uploadPlotImage(file: File): Promise<string | null> {
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch(`${this.baseUrl}/plots/upload`, { method: 'POST', body: fd });
+      const json = await res.json();
+      if (!res.ok || !json.success) return null;
+      return json.data as string;
+    } catch (e) {
+      console.error('uploadPlotImage error', e);
+      return null;
+    }
+  }
+  /**
    * 获取所有人员（Personnel）
    */
   async getPersonnel(): Promise<Array<{ id: number; name: string; role: string; avatar?: string }>> {

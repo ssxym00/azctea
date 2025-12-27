@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -82,36 +83,41 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* 顶部导航栏 */}
-      <header className="sticky top-0 z-50 bg-white shadow-sm border-b border-gray-200">
+      {/* 顶部导航栏 - 3 列布局 (Back | Brand | Logout) */}
+      <header className="sticky top-0 z-50 bg-white border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            {/* 左侧 Logo */}
-            <div className="flex items-center">
-              <div className="flex items-center space-x-3">
-                <div className="h-8 w-8 bg-green-600 rounded-lg flex items-center justify-center">
-                  <span className="text-white text-sm font-bold">AZ</span>
-                </div>
-                <h1 className="text-lg font-semibold text-gray-900">
-                  AZCTEA 控制台
-                </h1>
-              </div>
+          <div className="flex h-16 items-center justify-between px-2 flex-nowrap">
+            {/* Left: Back (fixed width) */}
+            <div className="flex w-24 justify-start">
+              <button
+                onClick={() => router.back()}
+                className="inline-flex items-center gap-2 px-2 py-1 rounded-md text-sm text-slate-700 hover:bg-slate-100 -ml-2"
+              >
+                <ArrowLeft className="h-5 w-5" />
+                <span className="text-sm">返回</span>
+              </button>
             </div>
 
-            {/* 右侧用户信息和退出按钮 */}
-            <div className="flex items-center space-x-4">
+            {/* Center: Logo & Title */}
+            <div className="flex items-center gap-2 justify-center flex-1 min-w-0">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-green-600 text-white font-bold">
+                AZ
+              </div>
+              <span className="font-bold text-lg whitespace-nowrap overflow-hidden text-ellipsis">
+                <span className="sm:hidden">AZC控制台</span>
+                <span className="hidden sm:inline">AZCTEA 控制台</span>
+              </span>
+            </div>
+
+            {/* Right: Logout (fixed width) */}
+            <div className="flex w-24 justify-end">
               {user && (
-                <>
-                  <span className="text-sm text-gray-700">
-                    管理员 {user.email}
-                  </span>
-                  <button
-                    onClick={handleLogout}
-                    className="inline-flex items-center px-3 py-1.5 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-                  >
-                    退出
-                  </button>
-                </>
+                <button
+                  onClick={handleLogout}
+                  className="inline-flex items-center px-3 py-1.5 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                >
+                  退出
+                </button>
               )}
             </div>
           </div>

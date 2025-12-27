@@ -13,11 +13,8 @@ export interface User {
 export interface Plot {
   id: string;
   name: string;
-  location: string;
-  elevation: string;
-  variety: string;
-  soilType: string;
-  imageUrl?: string;
+  images: string[];
+  properties?: Array<{ icon: string; label: string; value: string; subValue: string }>;
   status: string;
 }
 
@@ -86,11 +83,8 @@ export interface ApiResponse<T> {
 // 创建和更新时的输入类型 (可选字段)
 export interface CreatePlotInput {
   name: string;
-  location: string;
-  elevation: string;
-  variety: string;
-  soilType: string;
-  imageUrl?: string;
+  images?: string[];
+  properties?: Array<{ icon: string; label: string; value: string; subValue: string }>;
   status?: string;
 }
 

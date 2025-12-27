@@ -52,11 +52,9 @@ model User {
 model Plot {
   id        String   @id @default(cuid())
   name      String   // 如"台地三号"
-  location  String
-  elevation String   // 海拔高度
-  variety   String   // 茶树品种
-  soilType  String   // 土壤类型
-  imageUrl  String?  // 地块图片
+  // 动态参数：数组格式，示例 [{ icon: "☀️", label: "日照", value: "1600小时" }]
+  properties Json
+  images    String[] // 地块图片数组（轮播/图片墙）
   status    String   @default("ACTIVE") // 状态
 
   // 关联

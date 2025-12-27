@@ -1,8 +1,11 @@
 import { Router, Request, Response } from 'express';
+import multer from 'multer';
+import cosService from '../services/cos.service';
 import { PlotService } from '../services/plot.service';
 import { ApiResponse, CreatePlotInput, UpdatePlotInput } from '@azctea/shared';
 
 const router = Router();
+const upload = multer({ storage: multer.memoryStorage() });
 
 /**
  * 获取所有地块
@@ -70,11 +73,11 @@ router.post('/', async (req: Request, res: Response) => {
   try {
     const data: CreatePlotInput = req.body;
 
-    // 基础验证
-    if (!data.name || !data.location || !data.elevation || !data.variety || !data.soilType) {
+    // 基础验证：只要求名称，其他属性为可选
+    if (!data.name) {
       const response: ApiResponse<null> = {
         success: false,
-        error: '缺少必要字段',
+        error: '缺少名称字段',
       };
       return res.status(400).json(response);
     }
@@ -174,3 +177,21 @@ router.delete('/:id', async (req: Request, res: Response) => {
 });
 
 export default router;
+
+/**
+ * Upload plot image
+ * POST /api/plots/upload
+ * body: form-data file 'image'
+ */
+router.post('/upload', upload.single('image'), async (req: Request, res: Response) => {
+  try {
+    if (!req.file || !req.file.buffer) {
+      return res.status(400).json({ success: false, error: 'no file' });
+    }
+    const url = await cosService.uploadFile(req.file.buffer, 'azctea/落地页管理/地块信息/地块轮播图', req.file.originalname);
+    return res.json({ success: true, data: url });
+  } catch (err) {
+    console.error('upload plot image failed', err);
+    return res.status(500).json({ success: false, error: 'upload failed' });
+  }
+});
