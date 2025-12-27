@@ -1,4 +1,4 @@
-import { ApiResponse, Plot, TeaCategory } from '@azctea/shared';
+import { ApiResponse, Plot, TeaCategory, SiteAsset, CreatePlotInput, UpdatePlotInput } from '@azctea/shared';
 
 /**
  * API 客户端封装
@@ -62,7 +62,7 @@ class ApiClient {
   /**
    * Create plot (images: string[] as URLs)
    */
-  async createPlot(payload: { name: string; location: string; elevation: string; variety: string; soilType: string; images?: string[]; status?: string }) {
+  async createPlot(payload: CreatePlotInput) {
     try {
       const res = await fetch(`${this.baseUrl}/plots`, {
         method: 'POST',
@@ -81,7 +81,7 @@ class ApiClient {
   /**
    * Update plot
    */
-  async updatePlot(id: string, payload: Partial<{ name: string; location: string; elevation: string; variety: string; soilType: string; images?: string[]; status?: string }>) {
+  async updatePlot(id: string, payload: UpdatePlotInput) {
     try {
       const res = await fetch(`${this.baseUrl}/plots/${id}`, {
         method: 'PUT',
@@ -307,6 +307,118 @@ class ApiClient {
       return json.data;
     } catch (e) {
       console.error('上传茶叶品类图片失败', e);
+      return null;
+    }
+  }
+
+  /**
+   * 获取所有网站资源
+   */
+  async getAssets(): Promise<SiteAsset[]> {
+    try {
+      const response = await fetch(`${this.baseUrl}/assets`, {
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        console.warn('获取网站资源失败:', response.status, response.statusText);
+        return [];
+      }
+
+      const result: ApiResponse<SiteAsset[]> = await response.json();
+
+      if (!result.success || !result.data) {
+        console.warn('API 返回失败:', result.error);
+        return [];
+      }
+
+      return result.data;
+    } catch (error) {
+      console.error('获取网站资源时发生网络错误:', error);
+      return [];
+    }
+  }
+
+  /**
+   * 创建网站资源
+   */
+  async createAsset(data: Partial<SiteAsset>): Promise<SiteAsset | null> {
+    try {
+      const res = await fetch(`${this.baseUrl}/assets`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('创建网站资源失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('创建网站资源失败', e);
+      return null;
+    }
+  }
+
+  /**
+   * 更新网站资源 (基于 key)
+   */
+  async updateAsset(key: string, data: Partial<SiteAsset>): Promise<SiteAsset | null> {
+    try {
+      const res = await fetch(`${this.baseUrl}/assets/${key}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('更新网站资源失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('更新网站资源失败', e);
+      return null;
+    }
+  }
+
+  /**
+   * 删除网站资源 (基于 key)
+   */
+  async deleteAsset(key: string): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.baseUrl}/assets/${key}`, { method: 'DELETE' });
+      const json = await res.json();
+      return res.ok && json.success;
+    } catch (e) {
+      console.error('删除网站资源失败', e);
+      return false;
+    }
+  }
+
+  /**
+   * 上传网站资源图片
+   */
+  async uploadAssetImage(file: File): Promise<string | null> {
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch(`${this.baseUrl}/assets/upload`, {
+        method: 'POST',
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('上传网站资源图片失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('上传网站资源图片失败', e);
       return null;
     }
   }

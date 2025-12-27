@@ -79,7 +79,7 @@ export class PlotService {
       const newImages = data.images;
 
       // Find images that were removed (present in existing but not in new)
-      const removedImages = existingImages.filter(img => !newImages.includes(img));
+      const removedImages = existingImages.filter((img: string) => !newImages.includes(img));
 
       // Add Logging (CRITICAL for debugging)
       console.log(`[PlotUpdate] Found ${removedImages.length} images to delete from COS.`);
@@ -87,7 +87,7 @@ export class PlotService {
       // Execute Deletion with Promise.all (Do NOT use forEach)
       if (removedImages.length > 0) {
         await Promise.all(
-          removedImages.map(async (url) => {
+          removedImages.map(async (url: string) => {
             console.log(`[PlotUpdate] Attempting to delete: ${url}`);
             try {
               const success = await deleteFile(url);
@@ -133,7 +133,7 @@ export class PlotService {
       console.log(`[PlotDelete] Starting COS cleanup for ${plot.images.length} images`);
 
       const deleteResults = await Promise.all(
-        plot.images.map(async (url, index) => {
+        plot.images.map(async (url: string, index: number) => {
           console.log(`[PlotDelete] [${index}] Attempting to delete: ${url}`);
           try {
             const success = await deleteFile(url);
@@ -146,7 +146,7 @@ export class PlotService {
             }
           } catch (error) {
             console.error(`[PlotDelete] [${index}] Exception deleting ${url}:`, error);
-            return { url, success: false, error: error.message };
+            return { url, success: false, error: error instanceof Error ? error.message : 'Unknown error' };
           }
         })
       );

@@ -4,7 +4,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { MapPin, Mountain, Leaf, Layers, ChevronRight, Plus, Trash2, RefreshCw, MousePointerClick } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@/lib/api-client';
-import { TeaCategory } from '@azctea/shared';
+import { TeaCategory, SiteAsset, CreatePlotInput } from '@azctea/shared';
 
 type Plot = {
   id: string;
@@ -27,27 +27,32 @@ const NEW_PLOT_TEMPLATE: Plot = {
   const [activeTab, setActiveTab] = useState<'plots' | 'categories' | 'backgrounds' | 'footer'>('plots');
   const [plots, setPlots] = useState<Plot[]>([]);
   const [categories, setCategories] = useState<TeaCategory[]>([]);
+  const [assets, setAssets] = useState<SiteAsset[]>([]);
   const [selectedPlotId, setSelectedPlotId] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [selectedAssetKey, setSelectedAssetKey] = useState<string | null>(null);
 
   // form state
   const [form, setForm] = useState<Partial<Plot>>({});
   const [categoryForm, setCategoryForm] = useState<Partial<TeaCategory>>({});
+  const [assetForm, setAssetForm] = useState<Partial<SiteAsset>>({});
 
   // delete confirmation state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showCategoryDeleteConfirm, setShowCategoryDeleteConfirm] = useState(false);
+  const [showAssetDeleteConfirm, setShowAssetDeleteConfirm] = useState(false);
 
   // switch active confirmation state
   const [showSwitchAlert, setShowSwitchAlert] = useState(false);
   const [pendingActiveUpdate, setPendingActiveUpdate] = useState(false);
 
   // toast notification state
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string; description?: string } | null>(null);
+  const [toast, setToast] = useState<{ type: 'success' | 'error' | 'info'; text: string; description?: string } | null>(null);
 
   useEffect(() => {
     loadPlots();
     loadCategories();
+    loadAssets();
   }, []);
 
   const loadPlots = async () => {
@@ -68,8 +73,39 @@ const NEW_PLOT_TEMPLATE: Plot = {
     }
   };
 
+  const loadAssets = async () => {
+    try {
+      const data = await apiClient.getAssets();
+      setAssets(data);
+
+      // Pre-populate with default CTA_BG if not exists
+      if (!data.some(asset => asset.key === 'CTA_BG')) {
+        const defaultAsset = await apiClient.createAsset({
+          key: 'CTA_BG',
+          name: 'CTA区域背景',
+          description: '推荐尺寸 1920x1080px',
+        });
+        if (defaultAsset) {
+          setAssets(prev => [...prev, defaultAsset]);
+        }
+      }
+    } catch (e) {
+      console.error('loadAssets error', e);
+    }
+  };
+
   const handleSave = async () => {
-    const payload = {
+    if (!form.name?.trim()) {
+      setToast({
+        type: 'error',
+        text: '保存失败',
+        description: '请填写地块名称'
+      });
+      setTimeout(() => setToast(null), 3000);
+      return;
+    }
+
+    const payload: CreatePlotInput = {
       name: form.name,
       images: form.images ?? [],
       properties: form.properties ?? [],
@@ -212,6 +248,61 @@ const NEW_PLOT_TEMPLATE: Plot = {
     setShowCategoryDeleteConfirm(false);
   };
 
+  const handleSaveAsset = async () => {
+    const payload = {
+      name: assetForm.name || '',
+      imageUrl: assetForm.imageUrl,
+      description: assetForm.description,
+    };
+    try {
+      if (selectedAssetKey) {
+        // Update existing asset
+        await apiClient.updateAsset(selectedAssetKey, payload);
+        await loadAssets();
+        setToast({
+          type: 'success',
+          text: '保存成功',
+          description: '网站资源已更新'
+        });
+        setTimeout(() => setToast(null), 3000);
+      }
+    } catch (e) {
+      console.error(e);
+      setToast({
+        type: 'error',
+        text: '保存失败',
+        description: '请检查输入信息后重试'
+      });
+      setTimeout(() => setToast(null), 3000);
+    }
+  };
+
+  const handleDeleteAsset = async () => {
+    if (!selectedAssetKey) return;
+
+    try {
+      await apiClient.deleteAsset(selectedAssetKey);
+      await loadAssets();
+      setSelectedAssetKey(null);
+      setAssetForm({});
+      setToast({
+        type: 'success',
+        text: '网站资源删除成功',
+        description: '资源及其图片已被删除'
+      });
+      setTimeout(() => setToast(null), 3000);
+    } catch (e) {
+      console.error('delete asset error', e);
+      setToast({
+        type: 'error',
+        text: '删除失败',
+        description: '请稍后重试'
+      });
+      setTimeout(() => setToast(null), 3000);
+    }
+    setShowAssetDeleteConfirm(false);
+  };
+
   const selectedPlot = selectedPlotId === 'new'
     ? NEW_PLOT_TEMPLATE
     : plots.find((p) => p.id === selectedPlotId) ?? null;
@@ -262,7 +353,10 @@ const NEW_PLOT_TEMPLATE: Plot = {
              品类管理
            </button>
            <button
-             onClick={() => setActiveTab('backgrounds')}
+             onClick={() => {
+               setActiveTab('backgrounds');
+               loadAssets();
+             }}
              className={`px-3 py-1 rounded-md ${activeTab === 'backgrounds' ? 'bg-green-50 border border-green-200' : 'text-slate-600'}`}
            >
              背景图设置
@@ -735,19 +829,29 @@ const NEW_PLOT_TEMPLATE: Plot = {
                          setShowSwitchAlert(false);
                          setPendingActiveUpdate(false);
 
-                         // Get the RAW form data snapshot and ensure status is TRUE
-                         const payload = {
-                           name: form.name,
-                           images: form.images ?? [],
-                           properties: form.properties ?? [],
-                           status: 'ACTIVE', // Explicitly set to ACTIVE
-                         };
+                        // Get the RAW form data snapshot and ensure status is TRUE
+                        if (!form.name?.trim()) {
+                          setToast({
+                            type: 'error',
+                            text: '操作失败',
+                            description: '请填写地块名称'
+                          });
+                          setTimeout(() => setToast(null), 3000);
+                          return;
+                        }
 
-                         // DIRECTLY call the save logic
-                         try {
-                           if (selectedPlotId === 'new') {
-                             // Create new plot
-                             const newPlot = await apiClient.createPlot(payload);
+                        const payload: CreatePlotInput = {
+                          name: form.name,
+                          images: form.images ?? [],
+                          properties: form.properties ?? [],
+                          status: 'ACTIVE', // Explicitly set to ACTIVE
+                        };
+
+                        // DIRECTLY call the save logic
+                        try {
+                          if (selectedPlotId === 'new') {
+                            // Create new plot
+                            const newPlot = await apiClient.createPlot(payload);
                              await loadPlots();
                              // After creation, select the newly created plot
                              if (newPlot && newPlot.id) {
@@ -794,6 +898,242 @@ const NEW_PLOT_TEMPLATE: Plot = {
                  <MousePointerClick className="h-16 w-16 text-slate-300 mb-4" />
                  <h3 className="text-lg font-medium text-slate-600 mb-2">请在左侧选择地块进行编辑</h3>
                  <p className="text-sm text-slate-500">点击左侧的地块列表项来开始编辑</p>
+               </div>
+             )}
+           </main>
+         </div>
+       )}
+
+       {activeTab === 'backgrounds' && (
+         <div className="lg:flex lg:space-x-6">
+           {/* Left Sidebar */}
+           <aside className="lg:w-1/4 bg-white rounded-xl border p-4 shadow-sm">
+             <div className="flex items-center justify-between mb-4">
+               <h3 className="text-lg font-semibold">背景资源列表</h3>
+               <button
+                 className="inline-flex items-center p-2 rounded-md text-green-600 hover:bg-green-50"
+                 onClick={() => {
+                   // Create new asset - for now, just show a message
+                   setToast({
+                     type: 'info',
+                     text: '功能开发中',
+                     description: '新增资源槽位功能正在开发中'
+                   });
+                   setTimeout(() => setToast(null), 3000);
+                 }}
+               >
+                 <Plus className="h-5 w-5" />
+               </button>
+             </div>
+
+             <ul className="space-y-2">
+               {assets.map((asset) => (
+                 <li
+                   key={asset.key}
+                   onClick={() => {
+                     setSelectedAssetKey(asset.key);
+                     setAssetForm(asset);
+                   }}
+                   className={`cursor-pointer p-3 rounded-md flex items-center justify-between ${
+                     selectedAssetKey === asset.key ? 'bg-green-50 border-l-4 border-green-600' : 'hover:bg-slate-50'
+                   }`}
+                 >
+                   <div>
+                     <div className="font-medium">{asset.name}</div>
+                     <div className="text-xs text-slate-500">
+                       {asset.description || '无描述'}
+                     </div>
+                   </div>
+                   <ChevronRight className="h-4 w-4 text-slate-400" />
+                 </li>
+               ))}
+             </ul>
+           </aside>
+
+           {/* Right Editor */}
+           <main className="lg:w-3/4 mt-4 lg:mt-0">
+             {selectedAssetKey ? (
+               <>
+                 <div className="bg-white rounded-xl border p-4 shadow-sm mb-4 flex items-center justify-between">
+                   <div>
+                     <h2 className="text-xl font-semibold">编辑：{assetForm?.name || '背景资源'}</h2>
+                     <p className="text-sm text-slate-500">编辑网站背景资源</p>
+                   </div>
+                   <div>
+                     <button
+                       className="bg-green-600 text-white px-4 py-2 rounded-md"
+                       onClick={handleSaveAsset}
+                     >
+                       保存更改
+                     </button>
+                   </div>
+                 </div>
+
+                 {/* Card: Basic Info */}
+                 <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+                   <h3 className="font-semibold mb-3">基本信息</h3>
+                   <div className="space-y-4">
+                     <div>
+                       <label className="text-sm text-slate-600">资源名称</label>
+                       <input
+                         className="mt-1 block w-full border rounded-md px-3 py-2"
+                         value={assetForm?.name ?? ''}
+                         onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })}
+                       />
+                     </div>
+                     <div>
+                       <label className="text-sm text-slate-600">使用说明</label>
+                       <input
+                         className="mt-1 block w-full border rounded-md px-3 py-2"
+                         value={assetForm?.description ?? ''}
+                         onChange={(e) => setAssetForm({ ...assetForm, description: e.target.value })}
+                         placeholder="例如: 推荐尺寸 1920x1080px"
+                       />
+                     </div>
+                   </div>
+                 </div>
+
+                 {/* Card: Visual */}
+                 <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+                   <h3 className="font-semibold mb-3">背景图片</h3>
+                   <div className="space-y-3">
+                     {assetForm?.imageUrl ? (
+                       <div className="relative h-48 rounded overflow-hidden">
+                         <img src={assetForm.imageUrl} alt="Background" className="w-full h-full object-cover" />
+                         <div className="absolute top-2 right-2 flex gap-2">
+                           <label className="bg-white p-1 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" title="替换">
+                             <RefreshCw className="h-4 w-4 text-blue-600" />
+                             <input
+                               type="file"
+                               accept="image/*"
+                               className="hidden"
+                               onChange={async (e) => {
+                                 const file = e.target.files?.[0];
+                                 if (!file) return;
+                                 try {
+                                   const url = await apiClient.uploadAssetImage(file);
+                                   if (url) {
+                                     setAssetForm({ ...assetForm, imageUrl: url });
+                                   } else {
+                                     setToast({
+                                       type: 'error',
+                                       text: '替换失败',
+                                       description: `文件: ${file.name}`
+                                     });
+                                     setTimeout(() => setToast(null), 3000);
+                                   }
+                                 } catch (err) {
+                                   console.error(err);
+                                   setToast({
+                                     type: 'error',
+                                     text: '替换失败',
+                                     description: `文件: ${file.name}`
+                                   });
+                                   setTimeout(() => setToast(null), 3000);
+                                 }
+                               }}
+                             />
+                           </label>
+                           <button
+                             className="bg-white p-1 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                             onClick={() => {
+                               setAssetForm({ ...assetForm, imageUrl: undefined });
+                             }}
+                             title="删除"
+                           >
+                             <Trash2 className="h-4 w-4 text-red-600" />
+                           </button>
+                         </div>
+                       </div>
+                     ) : (
+                       <div className="h-32 rounded border-dashed border-2 border-slate-200 flex items-center justify-center text-slate-400">
+                         <label className="cursor-pointer">
+                           上传背景图片
+                           <input
+                             type="file"
+                             accept="image/*"
+                             className="hidden"
+                             onChange={async (e) => {
+                               const file = e.target.files?.[0];
+                               if (!file) return;
+                               try {
+                                 const url = await apiClient.uploadAssetImage(file);
+                                 if (url) {
+                                   setAssetForm({ ...assetForm, imageUrl: url });
+                                 } else {
+                                   setToast({
+                                     type: 'error',
+                                     text: '上传失败',
+                                     description: `文件: ${file.name}`
+                                   });
+                                   setTimeout(() => setToast(null), 3000);
+                                 }
+                               } catch (err) {
+                                 console.error(err);
+                                 setToast({
+                                   type: 'error',
+                                   text: '上传失败',
+                                   description: `文件: ${file.name}`
+                                 });
+                                 setTimeout(() => setToast(null), 3000);
+                               }
+                             }}
+                           />
+                         </label>
+                       </div>
+                     )}
+                   </div>
+                 </div>
+
+                 {/* Danger Zone - Delete Asset */}
+                 {selectedAssetKey && (
+                   <div className="mt-8 pt-6 border-t border-red-200">
+                     <div className="flex justify-between items-center">
+                       <div>
+                         <h4 className="text-sm font-medium text-red-600">删除此资源</h4>
+                         <p className="text-xs text-slate-500">此操作不可逆，将删除资源及其背景图片。</p>
+                       </div>
+                       <button
+                         className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm"
+                         onClick={() => setShowAssetDeleteConfirm(true)}
+                       >
+                         删除资源
+                       </button>
+                     </div>
+                   </div>
+                 )}
+
+                 {/* Asset Delete Confirmation Dialog */}
+                 {showAssetDeleteConfirm && (
+                   <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                     <div className="bg-white rounded-lg p-6 max-w-md mx-4">
+                       <h3 className="text-lg font-semibold text-slate-900 mb-2">确认删除？</h3>
+                       <p className="text-sm text-slate-600 mb-6">
+                         这将永久删除该网站资源及背景图片。此操作不可逆。
+                       </p>
+                       <div className="flex justify-end gap-3">
+                         <button
+                           className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800"
+                           onClick={() => setShowAssetDeleteConfirm(false)}
+                         >
+                           取消
+                         </button>
+                         <button
+                           className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm"
+                           onClick={handleDeleteAsset}
+                         >
+                           删除
+                         </button>
+                       </div>
+                     </div>
+                   </div>
+                 )}
+               </>
+             ) : (
+               <div className="bg-white rounded-xl border p-8 shadow-sm flex flex-col items-center justify-center text-center h-96">
+                 <MousePointerClick className="h-16 w-16 text-slate-300 mb-4" />
+                 <h3 className="text-lg font-medium text-slate-600 mb-2">请在左侧选择背景资源进行编辑</h3>
+                 <p className="text-sm text-slate-500">点击左侧的资源列表项来开始编辑</p>
                </div>
              )}
            </main>

@@ -31,6 +31,26 @@ export interface TeaCategory {
   updatedAt?: string;
 }
 
+// 网站资源相关 (背景图等全局资源)
+export interface SiteAsset {
+  id: string;
+  key: string;
+  name: string;
+  imageUrl?: string;
+  description?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateSiteAssetInput {
+  key: string;
+  name: string;
+  imageUrl?: string;
+  description?: string;
+}
+
+export interface UpdateSiteAssetInput extends Partial<CreateSiteAssetInput> {}
+
 // 采摘记录相关
 export interface HarvestRecord {
   id: string;

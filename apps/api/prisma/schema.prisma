@@ -65,6 +65,19 @@ model Plot {
   @@map("plots")
 }
 
+// 网站资源模型 (背景图等全局资源)
+model SiteAsset {
+  id          String   @id @default(cuid())
+  key         String   @unique // e.g., "CTA_BG", "HERO_BANNER" - 标识资源槽位
+  name        String   // 显示名称, e.g., "CTA区域背景"
+  imageUrl    String?  // 图片URL
+  description String?  // 使用说明, e.g., "推荐尺寸 1920x1080px"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("site_assets")
+}
+
 // 茶叶品类模型
 model TeaCategory {
   id             String   @id @default(cuid())
