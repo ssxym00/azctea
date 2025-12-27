@@ -1,0 +1,109 @@
+// 共享类型定义
+
+// 用户相关
+export interface User {
+  id: number;
+  email: string;
+  password: string;
+  role: 'ADMIN' | 'USER';
+  createdAt: Date;
+}
+
+// 地块相关
+export interface Plot {
+  id: string;
+  name: string;
+  location: string;
+  elevation: string;
+  variety: string;
+  soilType: string;
+  imageUrl?: string;
+  status: string;
+}
+
+// 采摘记录相关
+export interface HarvestRecord {
+  id: string;
+  date: Date;
+  weight: number;
+  images: string[];
+  weather?: string;
+  workers?: string;
+  plotId: string;
+  batchId?: string;
+}
+
+// 批次相关
+export interface Batch {
+  id: string;
+  batchNo: string;
+  category: string;
+  craftType: string;
+  status: string;
+}
+
+// 工艺节点相关
+export interface ProcessStep {
+  id: string;
+  name: string;
+  description?: string;
+  images: string[];
+  time: Date;
+  batchId: string;
+}
+
+// 生长日记相关
+export interface GrowthJournal {
+  id: string;
+  date: Date;
+  type: 'DAILY_LOG' | 'MONTHLY_SUMMARY';
+  content: string;
+  images: string[];
+  temperature?: number;
+  humidity?: number;
+  plotId: string;
+}
+
+// 认养记录相关
+export interface Adoption {
+  id: string;
+  type: 'PERSONAL' | 'ENTERPRISE';
+  startDate: Date;
+  endDate: Date;
+  clientName: string;
+  userId: number;
+  plotId: string;
+}
+
+// API 响应结构
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: string;
+}
+
+// 创建和更新时的输入类型 (可选字段)
+export interface CreatePlotInput {
+  name: string;
+  location: string;
+  elevation: string;
+  variety: string;
+  soilType: string;
+  imageUrl?: string;
+  status?: string;
+}
+
+export interface UpdatePlotInput extends Partial<CreatePlotInput> {}
+
+export interface CreateHarvestInput {
+  date: Date;
+  weight: number;
+  images: string[];
+  weather?: string;
+  workers?: string;
+  plotId: string;
+  batchId?: string;
+}
+
+export interface UpdateHarvestInput extends Partial<CreateHarvestInput> {}

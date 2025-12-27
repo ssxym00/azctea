@@ -1,0 +1,145 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// 枚举定义
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum JournalType {
+  DAILY_LOG
+  MONTHLY_SUMMARY
+}
+
+enum AdoptionType {
+  PERSONAL
+  ENTERPRISE
+}
+
+// 用户/管理员模型
+model User {
+  id        Int       @id @default(autoincrement())
+  username  String    @unique // 新增：用户名登录字段
+  email     String?   @unique // 改为可选，但保留唯一性
+  password  String
+  role      UserRole  @default(USER)
+  createdAt DateTime  @default(now())
+
+  // 关联
+  adoptions Adoption[]
+
+  @@map("users")
+}
+
+// 地块信息模型
+model Plot {
+  id        String   @id @default(cuid())
+  name      String   // 如"台地三号"
+  location  String
+  elevation String   // 海拔高度
+  variety   String   // 茶树品种
+  soilType  String   // 土壤类型
+  imageUrl  String?  // 地块图片
+  status    String   @default("ACTIVE") // 状态
+
+  // 关联
+  harvestRecords HarvestRecord[]
+  growthJournals GrowthJournal[]
+  adoptions      Adoption[]
+
+  @@map("plots")
+}
+
+// 采摘记录模型
+model HarvestRecord {
+  id      String   @id @default(cuid())
+  date    DateTime
+  weight  Float    // 采摘重量(kg)
+  images  String[] // 采摘图片数组
+  weather String?  // 天气情况
+  workers String?  // 采摘工人
+
+  // 关联
+  plotId String
+  plot   Plot   @relation(fields: [plotId], references: [id], onDelete: Cascade)
+
+  batchId String? // 可选: 刚采摘时为空，制茶时才关联
+  batch   Batch?  @relation(fields: [batchId], references: [id])
+
+  @@map("harvest_records")
+}
+
+// 制作批次模型
+model Batch {
+  id        String   @id @default(cuid())
+  batchNo   String   @unique // 批次编号
+  category  String   // 茶叶类别
+  craftType String   // 工艺类型
+  status    String   @default("PENDING") // 状态
+
+  // 关联
+  harvestRecords HarvestRecord[]
+  processSteps   ProcessStep[]
+
+  @@map("batches")
+}
+
+// 工艺节点模型
+model ProcessStep {
+  id          String   @id @default(cuid())
+  name        String   // 工艺名称
+  description String?  // 工艺描述
+  images      String[] // 工艺图片数组
+  time        DateTime // 工艺时间
+
+  // 关联
+  batchId String
+  batch   Batch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@map("process_steps")
+}
+
+// 生长日记模型
+model GrowthJournal {
+  id         String       @id @default(cuid())
+  date       DateTime
+  type       JournalType  // 日志类型
+  content    String       @db.Text // 日记内容
+  images     String[]     // 日记图片数组
+  temperature Float?      // 温度
+  humidity   Float?       // 湿度
+
+  // 关联
+  plotId String
+  plot   Plot  @relation(fields: [plotId], references: [id], onDelete: Cascade)
+
+  @@map("growth_journals")
+}
+
+// 认养记录模型
+model Adoption {
+  id         String        @id @default(cuid())
+  type       AdoptionType  // 认养类型
+  startDate  DateTime      // 认养开始日期
+  endDate    DateTime      // 认养结束日期
+  clientName String        // 客户姓名
+
+  // 关联
+  userId Int
+  user   User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  plotId String
+  plot   Plot  @relation(fields: [plotId], references: [id], onDelete: Cascade)
+
+  @@map("adoptions")
+}

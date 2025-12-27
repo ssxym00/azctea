@@ -1,0 +1,76 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import { ApiResponse } from '@azctea/shared';
+
+// 导入路由
+import plotRoutes from './routes/plot.routes';
+import authRoutes from './routes/auth.routes';
+
+// 加载环境变量
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 4000;
+
+// 中间件
+app.use(cors());
+app.use(express.json());
+
+// 基础路由
+app.get('/', (req, res) => {
+  const response: ApiResponse<string> = {
+    success: true,
+    data: 'AZCTEA API Server is running!'
+  };
+  res.json(response);
+});
+
+// 健康检查
+app.get('/health', (req, res) => {
+  const response: ApiResponse<{ status: string; timestamp: string }> = {
+    success: true,
+    data: {
+      status: 'healthy',
+      timestamp: new Date().toISOString()
+    }
+  };
+  res.json(response);
+});
+
+// API 路由
+app.use('/api/plots', plotRoutes);
+app.use('/api/auth', authRoutes);
+
+// 404 处理
+app.use('*', (req, res) => {
+  const response: ApiResponse<null> = {
+    success: false,
+    error: '接口不存在',
+  };
+  res.status(404).json(response);
+});
+
+// 全局错误处理
+app.use((error: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error('全局错误:', error);
+  const response: ApiResponse<null> = {
+    success: false,
+    error: '服务器内部错误',
+  };
+  res.status(500).json(response);
+});
+
+// 启动服务器
+app.listen(PORT, () => {
+  console.log(`🚀 AZCTEA API Server running on http://localhost:${PORT}`);
+  console.log(`📋 Available endpoints:`);
+  console.log(`   GET  /health - 健康检查`);
+  console.log(`   POST /api/auth/login - 管理员登录`);
+  console.log(`   POST /api/auth/change-password - 修改密码 (需要认证)`);
+  console.log(`   GET  /api/plots - 获取所有地块`);
+  console.log(`   POST /api/plots - 创建地块`);
+  console.log(`   GET  /api/plots/:id - 获取地块详情`);
+  console.log(`   PUT  /api/plots/:id - 更新地块`);
+  console.log(`   DELETE /api/plots/:id - 删除地块`);
+});
