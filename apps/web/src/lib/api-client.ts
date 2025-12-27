@@ -1,4 +1,4 @@
-import { ApiResponse, Plot, TeaCategory, SiteAsset, CreatePlotInput, UpdatePlotInput } from '@azctea/shared';
+import { ApiResponse, Plot, TeaCategory, SiteAsset, FooterConfig, CreatePlotInput, UpdatePlotInput, UpdateFooterConfigInput } from '@azctea/shared';
 
 /**
  * API 客户端封装
@@ -419,6 +419,82 @@ class ApiClient {
       return json.data;
     } catch (e) {
       console.error('上传网站资源图片失败', e);
+      return null;
+    }
+  }
+
+  /**
+   * 获取页脚配置
+   */
+  async getFooterConfig(queryParams: string = ''): Promise<FooterConfig | null> {
+    try {
+      const response = await fetch(`${this.baseUrl}/footer${queryParams}`, {
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        console.warn('获取页脚配置失败:', response.status, response.statusText);
+        return null;
+      }
+
+      const result: ApiResponse<FooterConfig> = await response.json();
+
+      if (!result.success || !result.data) {
+        console.warn('API 返回失败:', result.error);
+        return null;
+      }
+
+      return result.data;
+    } catch (error) {
+      console.error('获取页脚配置时发生网络错误:', error);
+      return null;
+    }
+  }
+
+  /**
+   * 更新页脚配置
+   */
+  async updateFooterConfig(data: UpdateFooterConfigInput): Promise<FooterConfig | null> {
+    try {
+      const res = await fetch(`${this.baseUrl}/footer`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('更新页脚配置失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('更新页脚配置失败', e);
+      return null;
+    }
+  }
+
+  /**
+   * 上传页脚二维码
+   */
+  async uploadFooterQRCode(file: File): Promise<string | null> {
+    try {
+      const fd = new FormData();
+      fd.append('qrCode', file);
+      const res = await fetch(`${this.baseUrl}/footer/upload`, {
+        method: 'POST',
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('上传页脚二维码失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('上传页脚二维码失败', e);
       return null;
     }
   }

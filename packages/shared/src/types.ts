@@ -51,6 +51,21 @@ export interface CreateSiteAssetInput {
 
 export interface UpdateSiteAssetInput extends Partial<CreateSiteAssetInput> {}
 
+// 页脚配置相关
+export interface FooterConfig {
+  id: string;
+  copyright?: string;
+  icpNumber?: string;
+  policeIcp?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  qrCodeUrl?: string;
+  updatedAt?: string;
+}
+
+export interface UpdateFooterConfigInput extends Partial<Omit<FooterConfig, 'id' | 'updatedAt'>> {}
+
 // 采摘记录相关
 export interface HarvestRecord {
   id: string;

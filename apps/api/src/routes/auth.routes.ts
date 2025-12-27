@@ -10,6 +10,7 @@ declare global {
     interface Request {
       user?: {
         userId: number;
+        id?: number; // 可选的 id 属性作为备用
         username: string;
         role: string;
       };
@@ -148,7 +149,26 @@ router.post('/login', async (req: Request, res: Response) => {
 router.post('/change-password', authenticateToken, async (req: Request, res: Response) => {
   try {
     const { oldPassword, newPassword } = req.body;
-    const userId = req.user?.userId;
+
+    // 安全提取用户ID，支持 id 和 userId 两种属性
+    const userId = req.user?.userId || req.user?.id;
+
+    // DEBUG: 添加调试日志
+    console.log('[ChangePassword] Request User:', req.user);
+    console.log('[ChangePassword] ID being queried:', userId);
+    console.log('[ChangePassword] ID type:', typeof userId);
+    console.log('[ChangePassword] Fallback check - userId from req.user?.userId:', req.user?.userId);
+    console.log('[ChangePassword] Fallback check - userId from req.user?.id:', req.user?.id);
+
+    // 验证用户ID是否存在且为有效数字
+    if (!userId || typeof userId !== 'number' || userId <= 0) {
+      console.log('[ChangePassword] Invalid userId:', userId);
+      const response: ApiResponse<null> = {
+        success: false,
+        error: '无效的用户身份信息',
+      };
+      return res.status(401).json(response);
+    }
 
     // 验证输入
     if (!oldPassword || !newPassword) {
@@ -168,9 +188,12 @@ router.post('/change-password', authenticateToken, async (req: Request, res: Res
     }
 
     // 获取当前用户信息
+    console.log('[ChangePassword] About to query user with ID:', userId);
     const user = await prisma.user.findUnique({
       where: { id: userId },
     });
+    console.log('[ChangePassword] User found:', user ? 'YES' : 'NO');
+    console.log('[ChangePassword] User details:', user ? { id: user.id, username: user.username, role: user.role } : null);
 
     if (!user) {
       const response: ApiResponse<null> = {

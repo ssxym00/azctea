@@ -12,6 +12,7 @@ import authRoutes from './routes/auth.routes';
 import personnelRoutes from './routes/personnel.routes';
 import categoryRoutes from './routes/categories.routes';
 import assetRoutes from './routes/assets.routes';
+import footerRoutes from './routes/footer.routes';
 
 // 环境变量已通过 import 'dotenv/config' 加载
 
@@ -47,6 +48,7 @@ app.get('/health', (req, res) => {
 app.use('/api/plots', plotRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/assets', assetRoutes);
+app.use('/api/footer', footerRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/personnel', personnelRoutes);
 
@@ -91,4 +93,6 @@ app.listen(PORT, () => {
   console.log(`   GET  /api/assets/:key - 获取网站资源详情`);
   console.log(`   PUT  /api/assets/:key - 更新网站资源`);
   console.log(`   DELETE /api/assets/:key - 删除网站资源`);
+  console.log(`   GET  /api/footer - 获取页脚配置`);
+  console.log(`   PUT  /api/footer - 更新页脚配置`);
 });

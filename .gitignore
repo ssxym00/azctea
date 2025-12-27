@@ -45,3 +45,4 @@ pnpm-debug.log*
 # --------------------
 # 如果 generated 文件夹很大且能自动生成，可以忽略。
 # 但为了方便，初学者暂时可以保留 generated，除非它在 node_modules 里
+docs/

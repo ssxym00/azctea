@@ -1,10 +1,14 @@
  'use client';
 
+// Force dynamic rendering and disable all caching for this page
+export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+
 import React, { useEffect, useState, useMemo } from 'react';
-import { MapPin, Mountain, Leaf, Layers, ChevronRight, Plus, Trash2, RefreshCw, MousePointerClick } from 'lucide-react';
+import { MapPin, Mountain, Leaf, Layers, ChevronRight, Plus, Trash2, RefreshCw, MousePointerClick, FileText, Phone, Mail, QrCode } from 'lucide-react';
 import Link from 'next/link';
 import { apiClient } from '@/lib/api-client';
-import { TeaCategory, SiteAsset, CreatePlotInput } from '@azctea/shared';
+import { TeaCategory, SiteAsset, FooterConfig, CreatePlotInput } from '@azctea/shared';
 
 type Plot = {
   id: string;
@@ -28,6 +32,7 @@ const NEW_PLOT_TEMPLATE: Plot = {
   const [plots, setPlots] = useState<Plot[]>([]);
   const [categories, setCategories] = useState<TeaCategory[]>([]);
   const [assets, setAssets] = useState<SiteAsset[]>([]);
+  const [footerConfig, setFooterConfig] = useState<FooterConfig | null>(null);
   const [selectedPlotId, setSelectedPlotId] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedAssetKey, setSelectedAssetKey] = useState<string | null>(null);
@@ -36,6 +41,7 @@ const NEW_PLOT_TEMPLATE: Plot = {
   const [form, setForm] = useState<Partial<Plot>>({});
   const [categoryForm, setCategoryForm] = useState<Partial<TeaCategory>>({});
   const [assetForm, setAssetForm] = useState<Partial<SiteAsset>>({});
+  const [footerForm, setFooterForm] = useState<Partial<FooterConfig>>({});
 
   // delete confirmation state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -53,6 +59,7 @@ const NEW_PLOT_TEMPLATE: Plot = {
     loadPlots();
     loadCategories();
     loadAssets();
+    loadFooterConfig();
   }, []);
 
   const loadPlots = async () => {
@@ -91,6 +98,21 @@ const NEW_PLOT_TEMPLATE: Plot = {
       }
     } catch (e) {
       console.error('loadAssets error', e);
+    }
+  };
+
+  const loadFooterConfig = async () => {
+    try {
+      // Add cache-busting timestamp to force fresh footer data
+      const timestamp = new Date().getTime();
+      const random = Math.random().toString(36).substring(2);
+      const data = await apiClient.getFooterConfig(`?_t=${timestamp}&_r=${random}`);
+      if (data) {
+        setFooterConfig(data);
+        setFooterForm(data);
+      }
+    } catch (e) {
+      console.error('loadFooterConfig error', e);
     }
   };
 
@@ -303,6 +325,41 @@ const NEW_PLOT_TEMPLATE: Plot = {
     setShowAssetDeleteConfirm(false);
   };
 
+  const handleSaveFooter = async () => {
+    try {
+      // 确保只发送可更新的字段，排除 id 和 updatedAt
+      const updateData = {
+        copyright: footerForm.copyright,
+        icpNumber: footerForm.icpNumber,
+        policeIcp: footerForm.policeIcp,
+        phone: footerForm.phone,
+        email: footerForm.email,
+        address: footerForm.address,
+        qrCodeUrl: footerForm.qrCodeUrl,
+      };
+
+      const updatedConfig = await apiClient.updateFooterConfig(updateData);
+      if (updatedConfig) {
+        setFooterConfig(updatedConfig);
+        setFooterForm(updatedConfig); // 同步更新表单状态
+        setToast({
+          type: 'success',
+          text: '保存成功',
+          description: '页脚配置已更新'
+        });
+        setTimeout(() => setToast(null), 3000);
+      }
+    } catch (e) {
+      console.error(e);
+      setToast({
+        type: 'error',
+        text: '保存失败',
+        description: '请检查输入信息后重试'
+      });
+      setTimeout(() => setToast(null), 3000);
+    }
+  };
+
   const selectedPlot = selectedPlotId === 'new'
     ? NEW_PLOT_TEMPLATE
     : plots.find((p) => p.id === selectedPlotId) ?? null;
@@ -362,7 +419,10 @@ const NEW_PLOT_TEMPLATE: Plot = {
              背景图设置
            </button>
            <button
-             onClick={() => setActiveTab('footer')}
+             onClick={() => {
+               setActiveTab('footer');
+               loadFooterConfig();
+             }}
              className={`px-3 py-1 rounded-md ${activeTab === 'footer' ? 'bg-green-50 border border-green-200' : 'text-slate-600'}`}
            >
              页脚设置
@@ -1136,6 +1196,222 @@ const NEW_PLOT_TEMPLATE: Plot = {
                  <p className="text-sm text-slate-500">点击左侧的资源列表项来开始编辑</p>
                </div>
              )}
+           </main>
+         </div>
+       )}
+
+       {activeTab === 'footer' && (
+         <div className="lg:flex lg:space-x-6">
+           {/* Left Sidebar */}
+           <aside className="lg:w-1/4 bg-white rounded-xl border p-4 shadow-sm">
+             <div className="flex items-center justify-between mb-4">
+               <h3 className="text-lg font-semibold">页脚配置</h3>
+             </div>
+
+             <div className="space-y-2">
+               <div className="cursor-pointer p-3 rounded-md bg-green-50 border-l-4 border-green-600">
+                 <div className="font-medium">通用页脚配置</div>
+                 <div className="text-xs text-slate-500 mt-1">
+                   版权信息、联系方式、二维码等
+                 </div>
+               </div>
+             </div>
+           </aside>
+
+           {/* Right Editor */}
+           <main className="lg:w-3/4 mt-4 lg:mt-0">
+             <div className="bg-white rounded-xl border p-4 shadow-sm mb-4 flex items-center justify-between">
+               <div>
+                 <h2 className="text-xl font-semibold">页脚设置</h2>
+                 <p className="text-sm text-slate-500">配置网站页脚显示信息</p>
+               </div>
+               <div>
+                 <button
+                   className="bg-green-600 text-white px-4 py-2 rounded-md"
+                   onClick={handleSaveFooter}
+                 >
+                   保存页脚设置
+                 </button>
+               </div>
+             </div>
+
+             {/* Card 1: Legal & Copyright */}
+             <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+               <h3 className="font-semibold mb-3 flex items-center gap-2">
+                 <FileText className="h-4 w-4" />
+                 版权与备案
+               </h3>
+               <div className="space-y-4">
+                 <div>
+                   <label className="text-sm text-slate-600">版权信息</label>
+                   <input
+                     className="mt-1 block w-full border rounded-md px-3 py-2"
+                     value={footerForm?.copyright ?? ''}
+                     onChange={(e) => setFooterForm({ ...footerForm, copyright: e.target.value })}
+                     placeholder="© 2025 AZCTEA. All rights reserved."
+                   />
+                 </div>
+                 <div>
+                   <label className="text-sm text-slate-600">ICP 备案号</label>
+                   <input
+                     className="mt-1 block w-full border rounded-md px-3 py-2"
+                     value={footerForm?.icpNumber ?? ''}
+                     onChange={(e) => setFooterForm({ ...footerForm, icpNumber: e.target.value })}
+                     placeholder="浙ICP备xxxxxxxx号"
+                   />
+                 </div>
+                 <div>
+                   <label className="text-sm text-slate-600">公安备案 (可选)</label>
+                   <input
+                     className="mt-1 block w-full border rounded-md px-3 py-2"
+                     value={footerForm?.policeIcp ?? ''}
+                     onChange={(e) => setFooterForm({ ...footerForm, policeIcp: e.target.value })}
+                     placeholder="浙公网安备xxxxxxxxxxxx号"
+                   />
+                 </div>
+               </div>
+             </div>
+
+             {/* Card 2: Contact Info */}
+             <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+               <h3 className="font-semibold mb-3 flex items-center gap-2">
+                 <Phone className="h-4 w-4" />
+                 联系方式
+               </h3>
+               <div className="space-y-4">
+                 <div>
+                   <label className="text-sm text-slate-600 flex items-center gap-1">
+                     <Phone className="h-3 w-3" />
+                     电话
+                   </label>
+                   <input
+                     className="mt-1 block w-full border rounded-md px-3 py-2"
+                     value={footerForm?.phone ?? ''}
+                     onChange={(e) => setFooterForm({ ...footerForm, phone: e.target.value })}
+                     placeholder="400-123-4567"
+                   />
+                 </div>
+                 <div>
+                   <label className="text-sm text-slate-600 flex items-center gap-1">
+                     <Mail className="h-3 w-3" />
+                     邮箱
+                   </label>
+                   <input
+                     className="mt-1 block w-full border rounded-md px-3 py-2"
+                     value={footerForm?.email ?? ''}
+                     onChange={(e) => setFooterForm({ ...footerForm, email: e.target.value })}
+                     placeholder="contact@azctea.com"
+                   />
+                 </div>
+                 <div>
+                   <label className="text-sm text-slate-600 flex items-center gap-1">
+                     <MapPin className="h-3 w-3" />
+                     地址
+                   </label>
+                   <input
+                     className="mt-1 block w-full border rounded-md px-3 py-2"
+                     value={footerForm?.address ?? ''}
+                     onChange={(e) => setFooterForm({ ...footerForm, address: e.target.value })}
+                     placeholder="浙江省杭州市西湖区"
+                   />
+                 </div>
+               </div>
+             </div>
+
+             {/* Card 3: QR Code */}
+             <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+               <h3 className="font-semibold mb-3 flex items-center gap-2">
+                 <QrCode className="h-4 w-4" />
+                 二维码设置
+               </h3>
+               <div className="space-y-3">
+                 {footerForm?.qrCodeUrl ? (
+                   <div className="relative h-48 rounded overflow-hidden">
+                     <img src={footerForm.qrCodeUrl} alt="Footer QR Code" className="w-full h-full object-contain" />
+                     <div className="absolute top-2 right-2 flex gap-2">
+                       <label className="bg-white p-1 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" title="替换">
+                         <RefreshCw className="h-4 w-4 text-blue-600" />
+                         <input
+                           type="file"
+                           accept="image/*"
+                           className="hidden"
+                           onChange={async (e) => {
+                             const file = e.target.files?.[0];
+                             if (!file) return;
+                             try {
+                               const url = await apiClient.uploadFooterQRCode(file);
+                               if (url) {
+                                 setFooterForm({ ...footerForm, qrCodeUrl: url });
+                               } else {
+                                 setToast({
+                                   type: 'error',
+                                   text: '替换失败',
+                                   description: `文件: ${file.name}`
+                                 });
+                                 setTimeout(() => setToast(null), 3000);
+                               }
+                             } catch (err) {
+                               console.error(err);
+                               setToast({
+                                 type: 'error',
+                                 text: '替换失败',
+                                 description: `文件: ${file.name}`
+                               });
+                               setTimeout(() => setToast(null), 3000);
+                             }
+                           }}
+                         />
+                       </label>
+                       <button
+                         className="bg-white p-1 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                         onClick={() => {
+                           setFooterForm({ ...footerForm, qrCodeUrl: undefined });
+                         }}
+                         title="删除"
+                       >
+                         <Trash2 className="h-4 w-4 text-red-600" />
+                       </button>
+                     </div>
+                   </div>
+                 ) : (
+                   <div className="h-32 rounded border-dashed border-2 border-slate-200 flex items-center justify-center text-slate-400">
+                     <label className="cursor-pointer">
+                       上传二维码图片
+                       <input
+                         type="file"
+                         accept="image/*"
+                         className="hidden"
+                         onChange={async (e) => {
+                           const file = e.target.files?.[0];
+                           if (!file) return;
+                           try {
+                             const url = await apiClient.uploadFooterQRCode(file);
+                             if (url) {
+                               setFooterForm({ ...footerForm, qrCodeUrl: url });
+                             } else {
+                               setToast({
+                                 type: 'error',
+                                 text: '上传失败',
+                                 description: `文件: ${file.name}`
+                               });
+                               setTimeout(() => setToast(null), 3000);
+                             }
+                           } catch (err) {
+                             console.error(err);
+                             setToast({
+                               type: 'error',
+                               text: '上传失败',
+                               description: `文件: ${file.name}`
+                             });
+                             setTimeout(() => setToast(null), 3000);
+                           }
+                         }}
+                       />
+                     </label>
+                   </div>
+                 )}
+               </div>
+             </div>
            </main>
          </div>
        )}

@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function AdminSettingsPage() {
+  const router = useRouter();
   const [formData, setFormData] = useState({
     oldPassword: '',
     newPassword: '',
@@ -11,6 +13,7 @@ export default function AdminSettingsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -80,13 +83,18 @@ export default function AdminSettingsPage() {
       const data = await response.json();
 
       if (data.success) {
-        setMessage('密码修改成功');
-        // 清空表单
-        setFormData({
-          oldPassword: '',
-          newPassword: '',
-          confirmPassword: '',
-        });
+        setMessage('密码修改成功，请使用新密码重新登录');
+        setIsLoggingOut(true);
+
+        // 强制登出：清除认证状态并重定向到登录页
+        setTimeout(() => {
+          // 清除认证token
+          document.cookie = 'admin-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+
+          // 重定向到登录页面
+          router.push('/admin/login');
+        }, 2000); // 2秒后执行，给用户时间阅读成功消息
+
       } else {
         setError(data.error || '密码修改失败');
       }
@@ -112,7 +120,7 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="p-6">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className={`space-y-6 ${isLoggingOut ? 'opacity-50 pointer-events-none' : ''}`}>
             {/* 错误提示 */}
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md text-sm">
@@ -122,8 +130,18 @@ export default function AdminSettingsPage() {
 
             {/* 成功提示 */}
             {message && (
-              <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-md text-sm">
-                {message}
+              <div className={`px-4 py-3 rounded-md text-sm ${
+                isLoggingOut
+                  ? 'bg-blue-50 border border-blue-200 text-blue-700'
+                  : 'bg-green-50 border border-green-200 text-green-700'
+              }`}>
+                <div className="flex items-center">
+                  {isLoggingOut && (
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
+                  )}
+                  {message}
+                  {isLoggingOut && <span className="ml-2">即将跳转到登录页面...</span>}
+                </div>
               </div>
             )}
 
