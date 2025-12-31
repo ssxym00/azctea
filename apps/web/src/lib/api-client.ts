@@ -1,4 +1,23 @@
-import { ApiResponse, Plot, TeaCategory, SiteAsset, FooterConfig, CreatePlotInput, UpdatePlotInput, UpdateFooterConfigInput } from '@azctea/shared';
+import { ApiResponse, Plot, TeaCategory, SiteAsset, FooterConfig, HeroConfig, CreatePlotInput, UpdatePlotInput, UpdateFooterConfigInput, UpdateHeroConfigInput, CreateHeroConfigInput } from '@azctea/shared';
+
+/**
+ * 获取cookie值的辅助函数
+ */
+const getCookie = (name: string): string | null => {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) {
+    return parts.pop()?.split(';').shift() || null;
+  }
+  return null;
+};
+
+/**
+ * 获取认证token
+ */
+const getAuthToken = (): string | null => {
+  return getCookie('admin-token');
+};
 
 /**
  * API 客户端封装
@@ -10,6 +29,38 @@ class ApiClient {
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl;
   }
+
+  /**
+   * 获取首屏配置
+   */
+  async getHeroConfig(queryParams: string = ''): Promise<HeroConfig | null> {
+    try {
+      const response = await fetch(`${this.baseUrl}/hero${queryParams}`, {
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        console.warn('获取首屏配置失败:', response.status, response.statusText);
+        return null;
+      }
+
+      const result: ApiResponse<HeroConfig> = await response.json();
+
+      if (!result.success || !result.data) {
+        console.warn('API 返回失败:', result.error);
+        return null;
+      }
+
+      return result.data;
+    } catch (error) {
+      console.error('获取首屏配置时发生网络错误:', error);
+      return null;
+    }
+  }
+
 
   /**
    * 获取所有地块信息
@@ -114,10 +165,13 @@ class ApiClient {
   /**
    * Upload plot image (multipart)
    */
-  async uploadPlotImage(file: File): Promise<string | null> {
+  async uploadPlotImage(file: File, folder?: string): Promise<string | null> {
     try {
       const fd = new FormData();
       fd.append('image', file);
+      if (folder) {
+        fd.append('folder', folder);
+      }
       const res = await fetch(`${this.baseUrl}/plots/upload`, { method: 'POST', body: fd });
       const json = await res.json();
       if (!res.ok || !json.success) return null;
@@ -130,13 +184,13 @@ class ApiClient {
   /**
    * 获取所有人员（Personnel）
    */
-  async getPersonnel(): Promise<Array<{ id: number; name: string; role: string; avatar?: string }>> {
+  async getPersonnel(): Promise<Array<{ id: number; name: string; role: 'RECORDER' | 'HARVEST_LEAD' | 'TEA_MASTER'; avatar?: string; experienceYears?: number | null }>> {
     try {
       const res = await fetch(`${this.baseUrl}/personnel`, { cache: 'no-store' });
       if (!res.ok) return [];
       const result = await res.json();
       if (!result.success || !result.data) return [];
-      return result.data as Array<{ id: number; name: string; role: string; avatar?: string }>;
+      return result.data as Array<{ id: number; name: string; role: 'RECORDER' | 'HARVEST_LEAD' | 'TEA_MASTER'; avatar?: string; experienceYears?: number | null }>;
     } catch (e) {
       console.error('获取人员列表失败', e);
       return [];
@@ -400,6 +454,30 @@ class ApiClient {
     }
   }
 
+  async deleteFileByUrl(fileUrl: string): Promise<boolean> {
+    try {
+      // 使用查询参数而不是JSON body
+      const params = new URLSearchParams({ url: fileUrl });
+      const res = await fetch(`${this.baseUrl}/assets/delete-file?${params.toString()}`, {
+        method: 'DELETE',
+        headers: {
+          ...(getAuthToken() ? { Authorization: `Bearer ${getAuthToken()}` } : {}),
+        },
+      });
+
+      if (!res.ok) {
+        console.warn(`[API] Delete failed: ${res.statusText}`);
+        return false;
+      }
+
+      const json = await res.json();
+      return json.success === true;
+    } catch (error) {
+      console.error('[API] Delete error:', error);
+      return false;
+    }
+  }
+
   /**
    * 上传网站资源图片
    */
@@ -450,6 +528,204 @@ class ApiClient {
       return result.data;
     } catch (error) {
       console.error('获取页脚配置时发生网络错误:', error);
+      return null;
+    }
+  }
+
+  /**
+   * 上传首屏背景图片
+   */
+  /**
+   * 获取所有首屏配置
+   */
+  async getAllHeroConfigs(): Promise<HeroConfig[]> {
+    const token = getAuthToken();
+    const res = await fetch(`${this.baseUrl}/hero`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      console.warn('获取首屏配置列表失败', json);
+      return [];
+    }
+    return json.data || [];
+  }
+
+  /**
+   * 获取单个首屏配置
+   */
+  async getHeroConfigById(id: string): Promise<HeroConfig | null> {
+    const token = getAuthToken();
+    const res = await fetch(`${this.baseUrl}/hero/${id}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+      },
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      console.warn('获取首屏配置失败', json);
+      return null;
+    }
+    return json.data;
+  }
+
+  /**
+   * 获取激活状态的首屏配置（用于公共页面）
+   */
+  async getActiveHeroConfig(queryParams: string = ''): Promise<HeroConfig | null> {
+    try {
+      const response = await fetch(`${this.baseUrl}/hero/active${queryParams}`, {
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        console.warn('获取激活首屏配置失败:', response.status, response.statusText);
+        return null;
+      }
+
+      const result: ApiResponse<HeroConfig | null> = await response.json();
+
+      if (!result.success) {
+        console.warn('API 返回失败:', result.error);
+        return null;
+      }
+
+      return result.data || null;
+    } catch (error) {
+      console.error('获取激活首屏配置时发生网络错误:', error);
+      return null;
+    }
+  }
+
+  /**
+   * 创建首屏配置
+   */
+  async createHeroConfig(data: CreateHeroConfigInput): Promise<HeroConfig | null> {
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`${this.baseUrl}/hero`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('创建首屏配置失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (error) {
+      console.error('创建首屏配置时发生网络错误:', error);
+      return null;
+    }
+  }
+
+  /**
+   * 更新首屏配置
+   */
+  async updateHeroConfig(id: string, data: UpdateHeroConfigInput): Promise<HeroConfig | null> {
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`${this.baseUrl}/hero/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('更新首屏配置失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (error) {
+      console.error('更新首屏配置时发生网络错误:', error);
+      return null;
+    }
+  }
+
+  /**
+   * 删除首屏配置
+   */
+  async deleteHeroConfig(id: string): Promise<boolean> {
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`${this.baseUrl}/hero/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('删除首屏配置失败', json);
+        return false;
+      }
+      return true;
+    } catch (error) {
+      console.error('删除首屏配置时发生网络错误:', error);
+      return false;
+    }
+  }
+
+  /**
+   * 切换首屏配置激活状态
+   */
+  async toggleHeroConfigStatus(id: string): Promise<HeroConfig | null> {
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`${this.baseUrl}/hero/${id}/toggle-status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('切换首屏配置状态失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (error) {
+      console.error('切换首屏配置状态时发生网络错误:', error);
+      return null;
+    }
+  }
+
+  async uploadHeroBackgroundImage(file: File): Promise<string | null> {
+    try {
+      const token = getAuthToken();
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch(`${this.baseUrl}/hero/upload`, {
+        method: 'POST',
+        headers: {
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('上传首屏背景图片失败', json);
+        return null;
+      }
+      return json.data.imageUrl;
+    } catch (e) {
+      console.error('uploadHeroBackgroundImage error', e);
       return null;
     }
   }
@@ -506,3 +782,17 @@ export const apiClient = new ApiClient(API_BASE_URL);
 
 // 导出便捷方法
 export const getPlots = () => apiClient.getPlots();
+export const getCategories = () => apiClient.getCategories();
+export const getAssets = () => apiClient.getAssets();
+export const getFooterConfig = (queryParams?: string) => apiClient.getFooterConfig(queryParams);
+export const getHeroConfig = (queryParams?: string) => apiClient.getHeroConfig(queryParams);
+export const uploadHeroBackgroundImage = (file: File) => apiClient.uploadHeroBackgroundImage(file);
+
+// 新增的hero管理方法
+export const getAllHeroConfigs = () => apiClient.getAllHeroConfigs();
+export const getHeroConfigById = (id: string) => apiClient.getHeroConfigById(id);
+export const getActiveHeroConfig = (queryParams?: string) => apiClient.getActiveHeroConfig(queryParams);
+export const createHeroConfig = (data: CreateHeroConfigInput) => apiClient.createHeroConfig(data);
+export const updateHeroConfigById = (id: string, data: UpdateHeroConfigInput) => apiClient.updateHeroConfig(id, data);
+export const deleteHeroConfig = (id: string) => apiClient.deleteHeroConfig(id);
+export const toggleHeroConfigStatus = (id: string) => apiClient.toggleHeroConfigStatus(id);

@@ -3,11 +3,25 @@ import multer from 'multer';
 import { ApiResponse, SiteAsset, CreateSiteAssetInput, UpdateSiteAssetInput } from '@azctea/shared';
 import { prisma } from '../lib/prisma';
 import { deleteFile, uploadFile } from '../services/cos.service';
+import { authenticateToken } from '../middleware/auth.middleware';
 
 // Configure multer for file uploads
 const upload = multer({ storage: multer.memoryStorage() });
 
 const router = Router();
+
+// 从完整的COS URL中提取Object Key的辅助函数
+function getKeyFromUrl(fullUrl: string): string {
+  if (!fullUrl) return '';
+  try {
+    const urlObj = new URL(fullUrl);
+    const path = urlObj.pathname.startsWith('/') ? urlObj.pathname.slice(1) : urlObj.pathname;
+    return decodeURIComponent(path); // 解码以处理中文字符
+  } catch (e) {
+    // 如果解析失败，尝试解码原始字符串（可能是相对路径）
+    return decodeURIComponent(fullUrl);
+  }
+}
 
 /**
  * GET /api/assets - 获取所有网站资源
@@ -177,6 +191,32 @@ router.put('/:key', async (req: Request, res: Response) => {
 });
 
 /**
+ * DELETE /api/assets/delete-file - 通过URL删除文件 (用于直接删除COS文件，不涉及数据库记录)
+ * 使用查询参数而不是请求体，以避免DELETE请求体的问题
+ */
+router.delete('/delete-file', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const url = req.query.url as string;
+
+    if (!url) {
+      return res.status(400).json({ error: 'URL is required' });
+    }
+
+    // 从URL中提取Object Key
+    const key = getKeyFromUrl(url);
+    console.log(`[Assets] 删除文件 - URL: ${url} -> Key: ${key}`);
+
+    // 使用Key删除COS文件
+    await deleteFile(key);
+
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('[Assets] Delete failed:', error);
+    return res.status(500).json({ error: 'Delete failed' });
+  }
+});
+
+/**
  * DELETE /api/assets/:key - 删除网站资源 (基于 key)
  */
 router.delete('/:key', async (req: Request, res: Response) => {
@@ -242,5 +282,6 @@ router.post('/upload', upload.single('image'), async (req: Request, res: Respons
     return res.status(500).json({ success: false, error: 'upload failed' });
   }
 });
+
 
 export default router;

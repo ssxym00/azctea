@@ -50,12 +50,17 @@ model User {
 
 // 地块信息模型
 model Plot {
-  id        String   @id @default(cuid())
-  name      String   // 如"台地三号"
+  id          String   @id @default(cuid())
+  name        String   // 如"台地三号"
   // 动态参数：数组格式，示例 [{ icon: "☀️", label: "日照", value: "1600小时" }]
-  properties Json
-  images    String[] // 地块图片数组（轮播/图片墙）
-  status    String   @default("ACTIVE") // 状态
+  properties  Json
+  images      String[] // 地块图片数组（轮播/图片墙）
+  status      String   @default("ACTIVE") // 状态
+
+  // 新增：页面展示设置字段
+  title       String?  @default("核心产区") // 页面主标题
+  subtitle    String?  @default("源自北纬30°黄金产茶带，不可复制的独特风味") // 页面副标题
+  description String?  @default("核心产区 · 台地系列") // 地块名称下方的描述文本
 
   // 关联
   harvestRecords HarvestRecord[]
@@ -91,6 +96,21 @@ model FooterConfig {
   updatedAt   DateTime @updatedAt
 
   @@map("footer_configs")
+}
+
+// 首屏配置模型 (多记录管理)
+model HeroConfig {
+  id                String   @id @default(cuid())
+  name              String   @default("默认配置") // 显示名称，如"默认主题"、"春节活动"
+  brandName         String   @default("AZCTEA") // 品牌名称
+  title             String   @default("来自自然的馈赠，传承匠心品质") // 主标题
+  subtitle          String?  // 副标题（可选）
+  backgroundImageUrl String? // 背景图片URL
+  status            String   @default("ACTIVE") // 状态：ACTIVE/INACTIVE，默认激活
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("hero_configs")
 }
 
 // 茶叶品类模型

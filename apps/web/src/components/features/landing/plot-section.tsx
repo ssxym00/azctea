@@ -76,7 +76,7 @@ export function PlotSection({ initialPlots }: PlotSectionProps) {
                     </div>
                     <div>
                       <p className="text-sm text-gray-500">地理位置</p>
-                      <p className="font-medium text-gray-900">{plot.location}</p>
+                      <p className="font-medium text-gray-900">待定</p>
                     </div>
                   </div>
 
@@ -87,7 +87,7 @@ export function PlotSection({ initialPlots }: PlotSectionProps) {
                     </div>
                     <div>
                       <p className="text-sm text-gray-500">海拔高度</p>
-                      <p className="font-medium text-gray-900">{plot.elevation}</p>
+                      <p className="font-medium text-gray-900">{'待定'}</p>
                     </div>
                   </div>
 
@@ -98,7 +98,7 @@ export function PlotSection({ initialPlots }: PlotSectionProps) {
                     </div>
                     <div>
                       <p className="text-sm text-gray-500">茶树品种</p>
-                      <p className="font-medium text-gray-900">{plot.variety}</p>
+                      <p className="font-medium text-gray-900">{'待定'}</p>
                     </div>
                   </div>
 
@@ -109,7 +109,7 @@ export function PlotSection({ initialPlots }: PlotSectionProps) {
                     </div>
                     <div>
                       <p className="text-sm text-gray-500">土壤类型</p>
-                      <p className="font-medium text-gray-900">{plot.soilType}</p>
+                      <p className="font-medium text-gray-900">{'待定'}</p>
                     </div>
                   </div>
                 </div>
@@ -150,7 +150,7 @@ export function PlotSection({ initialPlots }: PlotSectionProps) {
                     <span className="text-xl flex-shrink-0">📍</span>
                     <div>
                       <p className="text-sm text-gray-500 mb-1">地理位置</p>
-                      <p className="font-medium text-gray-900">{plot.location}</p>
+                      <p className="font-medium text-gray-900">{'待定'}</p>
                     </div>
                   </div>
 
@@ -159,7 +159,7 @@ export function PlotSection({ initialPlots }: PlotSectionProps) {
                     <span className="text-xl flex-shrink-0">🏔️</span>
                     <div>
                       <p className="text-sm text-gray-500 mb-1">海拔高度</p>
-                      <p className="font-medium text-gray-900">{plot.elevation}</p>
+                      <p className="font-medium text-gray-900">{'待定'}</p>
                     </div>
                   </div>
 
@@ -168,7 +168,7 @@ export function PlotSection({ initialPlots }: PlotSectionProps) {
                     <span className="text-xl flex-shrink-0">🍃</span>
                     <div>
                       <p className="text-sm text-gray-500 mb-1">茶树品种</p>
-                      <p className="font-medium text-gray-900">{plot.variety}</p>
+                      <p className="font-medium text-gray-900">{'待定'}</p>
                     </div>
                   </div>
 
@@ -177,7 +177,7 @@ export function PlotSection({ initialPlots }: PlotSectionProps) {
                     <span className="text-xl flex-shrink-0">🌱</span>
                     <div>
                       <p className="text-sm text-gray-500 mb-1">土壤类型</p>
-                      <p className="font-medium text-gray-900">{plot.soilType}</p>
+                      <p className="font-medium text-gray-900">{'待定'}</p>
                     </div>
                   </div>
                 </div>

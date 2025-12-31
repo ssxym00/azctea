@@ -87,25 +87,28 @@ export async function uploadFile(fileBuffer: Buffer, folderPath: string, fileNam
 /**
  * Delete a file from COS given its full URL
  */
-export async function deleteFile(fileUrl: string): Promise<boolean> {
+export async function deleteFile(keyOrUrl: string): Promise<boolean> {
+  if (!keyOrUrl) return false;
+
+  let key = keyOrUrl;
+
+  // 1. Try to parse as URL. If it fails, assume it's already a Key.
   try {
-    // 1. Parse Key safely
-    // Example URL: https://azc-123456.cos.ap-guangzhou.myqcloud.com/azctea/folder/img.jpg
-    const urlObj = new URL(fileUrl);
-    // Key should be "azctea/folder/img.jpg" (No leading slash usually, depending on SDK)
-    let key = urlObj.pathname;
+    const urlObj = new URL(keyOrUrl);
+    // If successful, extract the pathname as the key
+    key = urlObj.pathname.startsWith('/') ? urlObj.pathname.slice(1) : urlObj.pathname;
+  } catch (e) {
+    // Input is likely just a Key (e.g. "azctea/image.png"), keep as is.
+  }
 
-    // Remove leading slash if present (Common COS SDK requirement)
-    if (key.startsWith('/')) {
-      key = key.substring(1);
-    }
+  // 2. Decode the key to handle Chinese characters (CRITICAL)
+  // Turns "azctea/%E8%90%BD..." into "azctea/落地页..."
+  key = decodeURIComponent(key);
 
-    // IMPORTANT: Decode URI components (in case of Chinese characters in filename)
-    key = decodeURIComponent(key);
+  console.log(`[COS] Deleting Object Key: "${key}"`);
 
-    console.log(`[COS] Deleting Object Key: "${key}"`); // Log the final key
-
-    // 2. Call SDK
+  try {
+    // 3. Call COS SDK
     return await new Promise((resolve) => {
       cos.deleteObject(
         {

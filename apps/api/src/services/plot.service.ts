@@ -45,6 +45,9 @@ export class PlotService {
         properties: data.properties ?? [],
         images: data.images ?? [],
         status,
+        title: data.title,
+        subtitle: data.subtitle,
+        description: data.description,
       },
     });
   }
@@ -106,7 +109,16 @@ export class PlotService {
 
     return prisma.plot.update({
       where: { id },
-      data,
+      data: {
+        name: data.name,
+        properties: data.properties,
+        images: data.images,
+        status: data.status,
+        // 新增：页面展示字段
+        title: data.title,
+        subtitle: data.subtitle,
+        description: data.description,
+      },
     });
   }
 

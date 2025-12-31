@@ -13,6 +13,7 @@ import personnelRoutes from './routes/personnel.routes';
 import categoryRoutes from './routes/categories.routes';
 import assetRoutes from './routes/assets.routes';
 import footerRoutes from './routes/footer.routes';
+import heroRoutes from './routes/hero.routes';
 
 // 环境变量已通过 import 'dotenv/config' 加载
 
@@ -49,6 +50,7 @@ app.use('/api/plots', plotRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/assets', assetRoutes);
 app.use('/api/footer', footerRoutes);
+app.use('/api/hero', heroRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/personnel', personnelRoutes);
 

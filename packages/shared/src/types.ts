@@ -16,6 +16,10 @@ export interface Plot {
   images: string[];
   properties?: Array<{ icon: string; label: string; value: string; subValue: string }>;
   status: string;
+  // 新增：页面展示设置字段
+  title?: string;        // 页面主标题
+  subtitle?: string;     // 页面副标题
+  description?: string;  // 地块名称下方的描述文本
 }
 
 // 茶叶品类相关
@@ -65,6 +69,30 @@ export interface FooterConfig {
 }
 
 export interface UpdateFooterConfigInput extends Partial<Omit<FooterConfig, 'id' | 'updatedAt'>> {}
+
+// 首屏配置相关
+export interface HeroConfig {
+  id: string;
+  name: string;
+  brandName: string;
+  title: string;
+  subtitle?: string;
+  backgroundImageUrl?: string;
+  status: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateHeroConfigInput {
+  name: string;
+  brandName?: string;
+  title: string;
+  subtitle?: string;
+  backgroundImageUrl?: string;
+  status?: string;
+}
+
+export interface UpdateHeroConfigInput extends Partial<Omit<HeroConfig, 'id' | 'createdAt' | 'updatedAt'>> {}
 
 // 采摘记录相关
 export interface HarvestRecord {
@@ -132,8 +160,19 @@ export interface ApiResponse<T> {
 export interface CreatePlotInput {
   name: string;
   images?: string[];
-  properties?: Array<{ icon: string; label: string; value: string; subValue: string }>;
+  properties?: Array<{
+    iconType?: 'emoji' | 'image';
+    iconValue?: string;
+    icon?: string; // Legacy support
+    label: string;
+    value: string;
+    subValue: string;
+  }>;
   status?: string;
+  // 新增：页面展示设置字段
+  title?: string;        // 页面主标题
+  subtitle?: string;     // 页面副标题
+  description?: string;  // 地块名称下方的描述文本
 }
 
 export interface UpdatePlotInput extends Partial<CreatePlotInput> {}

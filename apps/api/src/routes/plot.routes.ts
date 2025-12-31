@@ -181,14 +181,17 @@ export default router;
 /**
  * Upload plot image
  * POST /api/plots/upload
- * body: form-data file 'image'
+ * body: form-data file 'image', folder (optional)
  */
 router.post('/upload', upload.single('image'), async (req: Request, res: Response) => {
   try {
     if (!req.file || !req.file.buffer) {
       return res.status(400).json({ success: false, error: 'no file' });
     }
-    const url = await cosService.uploadFile(req.file.buffer, 'azctea/落地页管理/地块信息/地块轮播图', req.file.originalname);
+
+    // Use provided folder or default to carousel images
+    const folderPath = (req.body.folder as string) || 'azctea/落地页管理/地块信息/地块轮播图';
+    const url = await cosService.uploadFile(req.file.buffer, folderPath, req.file.originalname);
     return res.json({ success: true, data: url });
   } catch (err) {
     console.error('upload plot image failed', err);

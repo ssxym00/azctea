@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@azctea/shared": "workspace:*",
+    "framer-motion": "^12.23.26",
     "lucide-react": "^0.562.0",
     "next": "15.4.10",
     "react": "19.1.1",
