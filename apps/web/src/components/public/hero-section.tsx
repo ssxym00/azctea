@@ -146,18 +146,18 @@ export function HeroSection({ heroConfig, heroAsset }: HeroSectionProps) {
           className="flex flex-col gap-6 sm:flex-row sm:gap-8"
         >
           <Link
-            href="/shop"
+            href="/growth"
             className="inline-flex items-center gap-2 rounded-full bg-green-600/90 px-8 py-4 text-lg font-semibold text-white shadow-xl backdrop-blur-sm transition-all hover:bg-green-600 hover:scale-105 hover:shadow-2xl tracking-[0.02em]"
           >
-            开始选购
+            看生长
             <ArrowRight className="h-5 w-5" />
           </Link>
 
           <Link
-            href="/traceability"
+            href="/adopt"
             className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-8 py-4 text-lg font-semibold text-white backdrop-blur-md transition-all hover:bg-white/20 hover:border-white/50 tracking-[0.02em]"
           >
-            追溯品质
+            去认养
           </Link>
         </motion.div>
 

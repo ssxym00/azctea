@@ -2,6 +2,7 @@
 
 import { Plot } from '@azctea/shared';
 import { MapPin, ArrowRight, Compass, Play, Pause, ChevronUp, ChevronDown } from 'lucide-react';
+import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
 import { ImageCarousel } from './image-carousel';
 
@@ -238,12 +239,31 @@ export function FeaturedPlotSection({ activePlot }: FeaturedPlotSectionProps) {
 
             {/* A) Header Zone (Vertical Stack) */}
             <div className="flex flex-col gap-3">
-               {/* Title Row */}
-               <div className="flex items-center gap-3">
-                  <h3 className="text-xl font-bold text-slate-900 lg:text-3xl">{activePlot.name}</h3>
-                  <span className="bg-green-100 text-green-800 text-xs px-2.5 py-0.5 rounded-full font-bold">
-                     地理位置标记
-                  </span>
+               {/* Title Row with Desktop CTA */}
+               <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                     <h3 className="text-xl font-bold text-slate-900 lg:text-3xl">{activePlot.name}</h3>
+                     <span className="bg-green-100 text-green-800 text-xs px-2.5 py-0.5 rounded-full font-bold">
+                        地理位置标记
+                     </span>
+                  </div>
+
+                  {/* Desktop CTA Button Group: Hidden on Mobile */}
+                  <div className="hidden md:flex flex-col items-end gap-1.5">
+                    <Link
+                      href="/adopt"
+                      className="flex items-center gap-2 border border-green-600 bg-white/50 hover:bg-green-50 text-green-700 px-6 h-10 rounded-full transition-all shadow-sm hover:shadow-md group"
+                    >
+                      <span className="text-[15px] font-bold">认养一块地</span>
+                      {/* Gold Breathing Arrow (Matches previous branding) */}
+                      <svg className="w-5 h-5 text-amber-500 arrow-breathe" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </Link>
+                    <span className="text-[11px] text-slate-400 font-medium tracking-wide">
+                      可随时查看生长记录 / 专属编号可溯源
+                    </span>
+                  </div>
                </div>
                <p className="text-slate-500 font-medium text-xs lg:text-sm">
                  {activePlot.description || '核心产区 · 台地系列'}
@@ -291,6 +311,29 @@ export function FeaturedPlotSection({ activePlot }: FeaturedPlotSectionProps) {
                     <div className="text-sm font-bold text-slate-900">{prop.value}</div>
                   </div>
                 ))}
+
+                {/* Mobile CTA: Only visible if Expanded OR if list is short enough to not need expansion */}
+                {(isExpanded || scrollableMetrics.length <= MOBILE_LIMIT) && (
+                  <div className="col-span-2 mt-4 animate-in fade-in zoom-in-95 duration-300">
+                    <div className="flex flex-col items-center gap-2">
+                      <Link
+                        href="/adopt"
+                        className="flex items-center justify-center w-auto px-8 h-10 border border-green-600 bg-white hover:bg-green-50 text-green-700 rounded-full transition-all shadow-sm active:scale-[0.98] gap-2 group"
+                      >
+                        <span className="text-[15px] font-bold">
+                          认养一块地
+                        </span>
+                        {/* Gold Breathing Arrow */}
+                        <svg className="w-5 h-5 text-amber-500 arrow-breathe" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      </Link>
+                      <span className="text-[10px] text-slate-400 font-medium tracking-wide opacity-90">
+                        可随时查看生长记录 / 专属编号可溯源
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Expand/Collapse Button */}
@@ -307,6 +350,7 @@ export function FeaturedPlotSection({ activePlot }: FeaturedPlotSectionProps) {
                 </button>
               )}
             </div>
+
 
             {/* DESKTOP ONLY: Metrics Ticker */}
             <div className="hidden lg:block flex-1">
