@@ -5,11 +5,12 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { MapPin, Mountain, Leaf, Layers, ChevronRight, Plus, Trash2, RefreshCw, MousePointerClick, FileText, Phone, Mail, QrCode, ArrowUp, ArrowDown } from 'lucide-react';
+import { MapPin, Mountain, Leaf, Layers, ChevronRight, Plus, Trash2, RefreshCw, MousePointerClick, FileText, Phone, Mail, QrCode, ArrowUp, ArrowDown, XCircle, Upload, ImageIcon } from 'lucide-react';
 import Link from 'next/link';
 import {
   apiClient,
   uploadHeroBackgroundImage,
+  uploadCategoryIcon,
   getAllHeroConfigs,
   createHeroConfig,
   updateHeroConfigById,
@@ -17,6 +18,8 @@ import {
   toggleHeroConfigStatus
 } from '@/lib/api-client';
 import { TeaCategory, SiteAsset, FooterConfig, HeroConfig, CreatePlotInput } from '@azctea/shared';
+import { ImageUpload } from '@/components/ui/image-upload';
+import { InfoPopover } from '@/components/ui/info-popover';
 
 type Plot = {
   id: string;
@@ -50,7 +53,111 @@ const NEW_PLOT_TEMPLATE: Plot = {
   description: '核心产区 · 台地系列'
 };
 
- export default function LandingAdminPage() {
+// Sensory Profile Help Content - Granular per Field
+const AromaTypeHelp = (
+  <div className="space-y-2">
+    <h4 className="font-bold text-slate-900 text-sm">香气特征</h4>
+    <ul className="space-y-1.5 text-xs text-slate-600 list-disc list-inside">
+        <li><span className="font-medium text-slate-800">清鲜</span>: 像嫩叶、清新青草感，干净不杂</li>
+        <li><span className="font-medium text-slate-800">嫩香</span>: 更"嫩甜"的新芽气息，细、柔、轻</li>
+        <li><span className="font-medium text-slate-800">毫香</span>: 带毫毛的清甜香（偏"鲜甜"），更细腻</li>
+        <li><span className="font-medium text-slate-800">豆香</span>: 类似青豆/豆仁的清香（常见于部分工艺风格）</li>
+        <li><span className="font-medium text-slate-800">栗香</span>: 类似板栗/坚果的熟香（更容易被大众喜欢）</li>
+        <li><span className="font-medium text-slate-800">花香</span>: 清雅花香调（不细分到兰花/栀子，避免玄学）</li>
+        <li><span className="font-medium text-slate-800">蜜甜香</span>: 甜香更明显，闻起来更"甜润"</li>
+    </ul>
+  </div>
+);
+
+const AromaIntensityHelp = (
+  <div className="space-y-2">
+    <h4 className="font-bold text-slate-900 text-sm">强度分级</h4>
+    <ul className="text-xs text-slate-600 list-disc list-inside space-y-1">
+        <li><span className="font-medium text-slate-800">轻</span>: 靠近闻才明显</li>
+        <li><span className="font-medium text-slate-800">显</span>: 一开盖能闻到</li>
+        <li><span className="font-medium text-slate-800">浓</span>: 香气饱满留香</li>
+    </ul>
+  </div>
+);
+
+const TasteInitialHelp = (
+  <div className="space-y-2">
+    <h4 className="font-bold text-slate-900 text-sm">入口主感</h4>
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600 list-disc list-inside">
+        <li><span className="font-medium text-slate-800">鲜爽</span>: 清利收口快</li>
+        <li><span className="font-medium text-slate-800">清甜</span>: 甜感明显不厚</li>
+        <li><span className="font-medium text-slate-800">甜润</span>: 甜+润不干</li>
+        <li><span className="font-medium text-slate-800">醇厚</span>: 汤感厚饱满</li>
+        <li><span className="font-medium text-slate-800">甘醇</span>: 甜感沉</li>
+        <li><span className="font-medium text-slate-800">劲道</span>: 茶气强</li>
+        <li><span className="font-medium text-slate-800">柔和</span>: 刺激低顺口</li>
+    </ul>
+  </div>
+);
+
+const TasteAfterHelp = (
+  <div className="space-y-2">
+    <h4 className="font-bold text-slate-900 text-sm">回味收口</h4>
+    <ul className="text-xs text-slate-600 list-disc list-inside space-y-1">
+        <li><span className="font-medium text-slate-800">回甘快</span>: 咽下很快回甜</li>
+        <li><span className="font-medium text-slate-800">回甘久</span>: 持续时间长</li>
+        <li><span className="font-medium text-slate-800">生津强</span>: 口腔生津明显</li>
+        <li><span className="font-medium text-slate-800">收口净</span>: 干净利落</li>
+        <li><span className="font-medium text-slate-800">微涩感</span>: 帮助预期</li>
+    </ul>
+  </div>
+);
+
+const BrewHelp = (
+  <div className="space-y-2">
+    <p>建议输入格式示例：</p>
+    <div className="bg-slate-100 p-2 rounded text-xs font-mono">
+      80℃ · 30s<br/>
+      90℃ · 25s
+    </div>
+  </div>
+);
+
+const BadgeStrategyHelp = (
+  <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+    <div className="space-y-2">
+      <h4 className="font-bold text-slate-900 text-sm">1) 季节/时令 (最自然)</h4>
+      <p className="text-xs text-slate-500">示例：当季、即将开采、已过季、头采、尾采</p>
+    </div>
+
+    <div className="space-y-2">
+      <h4 className="font-bold text-slate-900 text-sm">2) 稀缺度 (促转化)</h4>
+      <p className="text-xs text-slate-500">示例：稀缺、少量、主产</p>
+    </div>
+
+    <div className="space-y-2">
+      <h4 className="font-bold text-slate-900 text-sm">3) 适合人群 (低决策成本)</h4>
+      <p className="text-xs text-slate-500">示例：入门友好、送礼推荐、老茶客</p>
+    </div>
+
+    <div className="space-y-2">
+      <h4 className="font-bold text-slate-900 text-sm">4) 风味类 (差异化)</h4>
+      <p className="text-xs text-slate-500">示例：清香型、鲜爽型、醇厚型、甜润型</p>
+    </div>
+
+    <div className="space-y-2">
+      <h4 className="font-bold text-slate-900 text-sm">5) 工艺/等级 (专业向)</h4>
+      <p className="text-xs text-slate-500">示例：手工、精选、单芽、传统工艺</p>
+    </div>
+
+    <div className="space-y-2">
+      <h4 className="font-bold text-slate-900 text-sm">6) 购买状态 (强驱动)</h4>
+      <p className="text-xs text-slate-500">示例：预售中、现货、余量不多</p>
+    </div>
+
+    <div className="space-y-2">
+      <h4 className="font-bold text-slate-900 text-sm">7) 推荐/爆款 (情绪价值)</h4>
+      <p className="text-xs text-slate-500">示例：推荐、热卖、人气</p>
+    </div>
+  </div>
+);
+
+export default function LandingAdminPage() {
   const [activeTab, setActiveTab] = useState<'hero' | 'plots' | 'categories' | 'backgrounds' | 'footer'>('hero');
   const [plots, setPlots] = useState<Plot[]>([]);
   const [categories, setCategories] = useState<TeaCategory[]>([]);
@@ -88,6 +195,24 @@ const NEW_PLOT_TEMPLATE: Plot = {
     loadAssets();
     loadFooterConfig();
   }, []);
+
+  // Repopulate category form when selectedCategoryId or categories change
+  useEffect(() => {
+    if (selectedCategoryId && selectedCategoryId !== 'new' && categories.length > 0) {
+      const selectedCategory = categories.find(cat => cat.id === selectedCategoryId);
+      if (selectedCategory) {
+        setCategoryForm({
+          ...selectedCategory,
+          // Convert empty strings to undefined for icon fields
+          harvestIcon: selectedCategory.harvestIcon || undefined,
+          aromaIcon: selectedCategory.aromaIcon || undefined,
+          tasteIcon: selectedCategory.tasteIcon || undefined,
+          brewIcon: selectedCategory.brewIcon || undefined,
+          enduranceIcon: selectedCategory.enduranceIcon || undefined,
+        });
+      }
+    }
+  }, [selectedCategoryId, categories]);
 
   const loadPlots = async () => {
     try {
@@ -369,8 +494,24 @@ const NEW_PLOT_TEMPLATE: Plot = {
       description: categoryForm.description || '',
       imageUrl: categoryForm.imageUrl,
       harvestPeriod: categoryForm.harvestPeriod || '',
+      harvestIcon: categoryForm.harvestIcon || '',
       yieldPercentage: categoryForm.yieldPercentage || 0,
       sortOrder: categoryForm.sortOrder || 0,
+      // Sensory Profile Fields
+      aromaType: categoryForm.aromaType,
+      aromaIntensity: categoryForm.aromaIntensity,
+      tasteInitial: categoryForm.tasteInitial,
+      tasteAfter: categoryForm.tasteAfter,
+      brewCount: categoryForm.brewCount,
+      brewTemp: categoryForm.brewTemp,
+      brewTime: categoryForm.brewTime,
+      // Badge Field
+      badge: categoryForm.badge,
+      // Custom Icon Fields - Always send to allow deletion (empty strings will clear the field)
+      aromaIcon: categoryForm.aromaIcon || '',
+      tasteIcon: categoryForm.tasteIcon || '',
+      brewIcon: categoryForm.brewIcon || '',
+      enduranceIcon: categoryForm.enduranceIcon || '',
     };
     try {
       if (selectedCategoryId === 'new') {
@@ -380,7 +521,14 @@ const NEW_PLOT_TEMPLATE: Plot = {
         // After creation, select the newly created category
         if (newCategory && newCategory.id) {
           setSelectedCategoryId(newCategory.id);
-          setCategoryForm(newCategory);
+          setCategoryForm({
+            ...newCategory,
+            // Convert empty strings to undefined for icon fields
+            aromaIcon: newCategory.aromaIcon || undefined,
+            tasteIcon: newCategory.tasteIcon || undefined,
+            brewIcon: newCategory.brewIcon || undefined,
+            enduranceIcon: newCategory.enduranceIcon || undefined,
+          });
         }
         setToast({
           type: 'success',
@@ -408,6 +556,68 @@ const NEW_PLOT_TEMPLATE: Plot = {
       });
       setTimeout(() => setToast(null), 3000);
     }
+  };
+
+  // Category Icon Upload Handlers
+  const handleUploadAromaIcon = async (file: File) => {
+    try {
+      const iconUrl = await uploadCategoryIcon(file);
+      if (iconUrl) {
+        setCategoryForm(prev => ({ ...prev, aromaIcon: iconUrl }));
+      }
+    } catch (error) {
+      console.error('上传香型图标失败:', error);
+    }
+  };
+
+  const handleUploadTasteIcon = async (file: File) => {
+    try {
+      const iconUrl = await uploadCategoryIcon(file);
+      if (iconUrl) {
+        setCategoryForm(prev => ({ ...prev, tasteIcon: iconUrl }));
+      }
+    } catch (error) {
+      console.error('上传滋味图标失败:', error);
+    }
+  };
+
+  const handleUploadBrewIcon = async (file: File) => {
+    try {
+      const iconUrl = await uploadCategoryIcon(file);
+      if (iconUrl) {
+        setCategoryForm(prev => ({ ...prev, brewIcon: iconUrl }));
+      }
+    } catch (error) {
+      console.error('上传冲泡图标失败:', error);
+    }
+  };
+
+  const handleUploadEnduranceIcon = async (file: File) => {
+    try {
+      const iconUrl = await uploadCategoryIcon(file);
+      if (iconUrl) {
+        setCategoryForm(prev => ({ ...prev, enduranceIcon: iconUrl }));
+      }
+    } catch (error) {
+      console.error('上传耐泡图标失败:', error);
+    }
+  };
+
+  // Remove Icon Handlers
+  const handleRemoveAromaIcon = () => {
+    setCategoryForm(prev => ({ ...prev, aromaIcon: undefined }));
+  };
+
+  const handleRemoveTasteIcon = () => {
+    setCategoryForm(prev => ({ ...prev, tasteIcon: undefined }));
+  };
+
+  const handleRemoveBrewIcon = () => {
+    setCategoryForm(prev => ({ ...prev, brewIcon: undefined }));
+  };
+
+  const handleRemoveEnduranceIcon = () => {
+    setCategoryForm(prev => ({ ...prev, enduranceIcon: undefined }));
   };
 
   const handleDeleteCategory = async () => {
@@ -2095,6 +2305,14 @@ const NEW_PLOT_TEMPLATE: Plot = {
                      harvestPeriod: '',
                      yieldPercentage: 0,
                      sortOrder: 0,
+                     // Sensory Profile Fields - initialized as empty
+                     aromaType: '',
+                     aromaIntensity: '',
+                     tasteInitial: '',
+                     tasteAfter: '',
+                     brewCount: '',
+                     brewTemp: '',
+                     brewTime: '',
                    });
                  }}
                >
@@ -2108,7 +2326,14 @@ const NEW_PLOT_TEMPLATE: Plot = {
                    key={category.id}
                    onClick={() => {
                      setSelectedCategoryId(category.id);
-                     setCategoryForm(category);
+                     setCategoryForm({
+                       ...category,
+                       // Convert empty strings to undefined for icon fields
+                       aromaIcon: category.aromaIcon || undefined,
+                       tasteIcon: category.tasteIcon || undefined,
+                       brewIcon: category.brewIcon || undefined,
+                       enduranceIcon: category.enduranceIcon || undefined,
+                     });
                    }}
                    className={`cursor-pointer p-3 rounded-md flex items-center justify-between ${
                      selectedCategoryId === category.id ? 'bg-green-50 border-l-4 border-green-600' : 'hover:bg-slate-50'
@@ -2157,6 +2382,23 @@ const NEW_PLOT_TEMPLATE: Plot = {
                          onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
                        />
                      </div>
+
+                     {/* Badge Input */}
+                     <div>
+                       <div className="flex items-center gap-1.5 mb-2">
+                         <label className="text-sm font-medium text-slate-700">推荐角标</label>
+                         <InfoPopover label="" content={BadgeStrategyHelp} />
+                       </div>
+                       <input
+                         type="text"
+                         className="mt-1 block w-full max-w-md border rounded-md px-3 py-2"
+                         value={categoryForm?.badge ?? ''}
+                         onChange={(e) => setCategoryForm({ ...categoryForm, badge: e.target.value })}
+                         placeholder="如: 当季 / 稀缺 / 入门友好"
+                       />
+                       <p className="text-xs text-slate-400 mt-1">显示在品类卡片右上角的短标签 (建议2-4字)</p>
+                     </div>
+
                      <div>
                        <label className="text-sm text-slate-600">品类描述</label>
                        <textarea
@@ -2166,100 +2408,333 @@ const NEW_PLOT_TEMPLATE: Plot = {
                          placeholder="描述茶叶品类的特点..."
                        />
                      </div>
+
+                     {/* Sensory Profile Fields - Integrated into Basic Info */}
+                     <div className="border-t border-slate-100 my-6 pt-4">
+                       <span className="text-sm font-bold text-slate-700 block mb-4">感官特征</span>
+
+                       {/* Aroma */}
+                       <div className="mb-4 border p-4 rounded-lg bg-slate-50/50">
+                         <div className="flex justify-between items-center mb-3">
+                           <div className="flex items-center gap-2">
+                             <h4 className="text-sm font-bold text-slate-700">香型配置</h4>
+                             {/* Icon Preview / Upload Logic */}
+                             {categoryForm.aromaIcon ? (
+                               <div className="flex items-center gap-2 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
+                                 <span className="text-[10px] text-slate-500">当前图标:</span>
+                                 <div className="relative w-6 h-6 group">
+                                   <img
+                                     src={categoryForm.aromaIcon}
+                                     alt="icon"
+                                     className="w-full h-full object-contain"
+                                   />
+                                 </div>
+                                 <button
+                                   onClick={handleRemoveAromaIcon}
+                                   className="text-slate-400 hover:text-red-500 transition-colors"
+                                   title="移除图标"
+                                 >
+                                   <XCircle className="w-4 h-4" />
+                                 </button>
+                               </div>
+                             ) : (
+                               <div className="w-8 h-8 relative opacity-50 hover:opacity-100 transition-opacity">
+                                 <input
+                                   type="file"
+                                   accept="image/*"
+                                   onChange={async (e) => {
+                                     const file = e.target.files?.[0];
+                                     if (file) {
+                                       await handleUploadAromaIcon(file);
+                                     }
+                                   }}
+                                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                                 />
+                                 <div className="w-full h-full border-2 border-dashed border-slate-300 rounded flex items-center justify-center bg-white hover:bg-slate-50 transition-colors">
+                                   <Upload className="w-3 h-3 text-slate-400" />
+                                 </div>
+                               </div>
+                             )}
+                           </div>
+                         </div>
+                         <div className="grid grid-cols-2 gap-4">
+                           <div className="space-y-1">
+                             <div className="flex items-center gap-1.5 mb-1">
+                               <span className="text-xs text-slate-500">香气类型</span>
+                               <InfoPopover label="" content={AromaTypeHelp} />
+                             </div>
+                             <input
+                               type="text"
+                               className="w-full p-2 border border-gray-300 rounded text-sm"
+                               value={categoryForm?.aromaType ?? ''}
+                               onChange={(e) => setCategoryForm({ ...categoryForm, aromaType: e.target.value })}
+                               placeholder="如: 栗香"
+                             />
+                           </div>
+                           <div className="space-y-1">
+                             <div className="flex items-center gap-1.5 mb-1">
+                               <span className="text-xs text-slate-500">强度等级</span>
+                               <InfoPopover label="" content={AromaIntensityHelp} />
+                             </div>
+                             <input
+                               type="text"
+                               className="w-full p-2 border border-gray-300 rounded text-sm"
+                               value={categoryForm?.aromaIntensity ?? ''}
+                               onChange={(e) => setCategoryForm({ ...categoryForm, aromaIntensity: e.target.value })}
+                               placeholder="如: 显"
+                             />
+                           </div>
+                         </div>
+                       </div>
+
+                       {/* Taste */}
+                       <div className="mb-4 border p-4 rounded-lg bg-slate-50/50">
+                         <div className="flex justify-between items-center mb-3">
+                           <div className="flex items-center gap-2">
+                             <h4 className="text-sm font-bold text-slate-700">滋味特征</h4>
+                             {/* Icon Preview / Upload Logic */}
+                             {categoryForm.tasteIcon ? (
+                               <div className="flex items-center gap-2 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
+                                 <span className="text-[10px] text-slate-500">当前图标:</span>
+                                 <div className="relative w-6 h-6 group">
+                                   <img
+                                     src={categoryForm.tasteIcon}
+                                     alt="icon"
+                                     className="w-full h-full object-contain"
+                                   />
+                                 </div>
+                                 <button
+                                   onClick={handleRemoveTasteIcon}
+                                   className="text-slate-400 hover:text-red-500 transition-colors"
+                                   title="移除图标"
+                                 >
+                                   <XCircle className="w-4 h-4" />
+                                 </button>
+                               </div>
+                             ) : (
+                               <div className="w-8 h-8 relative opacity-50 hover:opacity-100 transition-opacity">
+                                 <input
+                                   type="file"
+                                   accept="image/*"
+                                   onChange={async (e) => {
+                                     const file = e.target.files?.[0];
+                                     if (file) {
+                                       await handleUploadTasteIcon(file);
+                                     }
+                                   }}
+                                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                                 />
+                                 <div className="w-full h-full border-2 border-dashed border-slate-300 rounded flex items-center justify-center bg-white hover:bg-slate-50 transition-colors">
+                                   <Upload className="w-3 h-3 text-slate-400" />
+                                 </div>
+                               </div>
+                             )}
+                           </div>
+                         </div>
+                         <div className="grid grid-cols-2 gap-4">
+                           <div className="space-y-1">
+                             <div className="flex items-center gap-1.5 mb-1">
+                               <span className="text-xs text-slate-500">入口主感</span>
+                               <InfoPopover label="" content={TasteInitialHelp} />
+                             </div>
+                             <input
+                               type="text"
+                               className="w-full p-2 border border-gray-300 rounded text-sm"
+                               value={categoryForm?.tasteInitial ?? ''}
+                               onChange={(e) => setCategoryForm({ ...categoryForm, tasteInitial: e.target.value })}
+                               placeholder="如: 鲜爽"
+                             />
+                           </div>
+                           <div className="space-y-1">
+                             <div className="flex items-center gap-1.5 mb-1">
+                               <span className="text-xs text-slate-500">回味收口</span>
+                               <InfoPopover label="" content={TasteAfterHelp} />
+                             </div>
+                             <input
+                               type="text"
+                               className="w-full p-2 border border-gray-300 rounded text-sm"
+                               value={categoryForm?.tasteAfter ?? ''}
+                               onChange={(e) => setCategoryForm({ ...categoryForm, tasteAfter: e.target.value })}
+                               placeholder="如: 回甘快"
+                             />
+                           </div>
+                         </div>
+                       </div>
+
+                       {/* Brewing */}
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                         <div className="border p-4 rounded-lg bg-slate-50/50">
+                           <div className="flex justify-between items-center mb-2">
+                             <div className="flex items-center gap-2">
+                               <InfoPopover label="冲泡参数" content={BrewHelp} />
+                               {/* Icon Preview / Upload Logic */}
+                               {categoryForm.brewIcon ? (
+                                 <div className="flex items-center gap-2 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
+                                   <span className="text-[10px] text-slate-500">当前图标:</span>
+                                   <div className="relative w-6 h-6 group">
+                                     <img
+                                       src={categoryForm.brewIcon}
+                                       alt="icon"
+                                       className="w-full h-full object-contain"
+                                     />
+                                   </div>
+                                   <button
+                                     onClick={handleRemoveBrewIcon}
+                                     className="text-slate-400 hover:text-red-500 transition-colors"
+                                     title="移除图标"
+                                   >
+                                     <XCircle className="w-4 h-4" />
+                                   </button>
+                                 </div>
+                               ) : (
+                                 <div className="w-8 h-8 relative opacity-50 hover:opacity-100 transition-opacity">
+                                   <input
+                                     type="file"
+                                     accept="image/*"
+                                     onChange={async (e) => {
+                                       const file = e.target.files?.[0];
+                                       if (file) {
+                                         await handleUploadBrewIcon(file);
+                                       }
+                                     }}
+                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                                   />
+                                   <div className="w-full h-full border-2 border-dashed border-slate-300 rounded flex items-center justify-center bg-white hover:bg-slate-50 transition-colors">
+                                     <Upload className="w-3 h-3 text-slate-400" />
+                                   </div>
+                                 </div>
+                               )}
+                             </div>
+                           </div>
+                           <div className="grid grid-cols-2 gap-2 mt-2">
+                             <input
+                               type="text"
+                               className="w-full p-2 border border-gray-300 rounded text-sm"
+                               value={categoryForm?.brewTemp ?? ''}
+                               onChange={(e) => setCategoryForm({ ...categoryForm, brewTemp: e.target.value })}
+                               placeholder="温度 (85℃)"
+                             />
+                             <input
+                               type="text"
+                               className="w-full p-2 border border-gray-300 rounded text-sm"
+                               value={categoryForm?.brewTime ?? ''}
+                               onChange={(e) => setCategoryForm({ ...categoryForm, brewTime: e.target.value })}
+                               placeholder="时间 (30s)"
+                             />
+                           </div>
+                         </div>
+                         <div className="border p-4 rounded-lg bg-slate-50/50">
+                           <div className="flex justify-between items-center mb-2">
+                             <div className="flex items-center gap-2">
+                               <InfoPopover label="耐泡度" content={<p>如: 4泡+, 7泡+</p>} />
+                               {/* Icon Preview / Upload Logic */}
+                               {categoryForm.enduranceIcon ? (
+                                 <div className="flex items-center gap-2 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
+                                   <span className="text-[10px] text-slate-500">当前图标:</span>
+                                   <div className="relative w-6 h-6 group">
+                                     <img
+                                       src={categoryForm.enduranceIcon}
+                                       alt="icon"
+                                       className="w-full h-full object-contain"
+                                     />
+                                   </div>
+                                   <button
+                                     onClick={handleRemoveEnduranceIcon}
+                                     className="text-slate-400 hover:text-red-500 transition-colors"
+                                     title="移除图标"
+                                   >
+                                     <XCircle className="w-4 h-4" />
+                                   </button>
+                                 </div>
+                               ) : (
+                                 <div className="w-8 h-8 relative opacity-50 hover:opacity-100 transition-opacity">
+                                   <input
+                                     type="file"
+                                     accept="image/*"
+                                     onChange={async (e) => {
+                                       const file = e.target.files?.[0];
+                                       if (file) {
+                                         await handleUploadEnduranceIcon(file);
+                                       }
+                                     }}
+                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                                   />
+                                   <div className="w-full h-full border-2 border-dashed border-slate-300 rounded flex items-center justify-center bg-white hover:bg-slate-50 transition-colors">
+                                     <Upload className="w-3 h-3 text-slate-400" />
+                                   </div>
+                                 </div>
+                               )}
+                             </div>
+                           </div>
+                           <div className="mt-2">
+                             <input
+                               type="text"
+                               className="w-full p-2 border border-gray-300 rounded text-sm"
+                               value={categoryForm?.brewCount ?? ''}
+                               onChange={(e) => setCategoryForm({ ...categoryForm, brewCount: e.target.value })}
+                               placeholder="如: 4泡+"
+                             />
+                           </div>
+                         </div>
+                       </div>
+                     </div>
                    </div>
                  </div>
 
-                 {/* Card: Visual */}
-                 <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
-                   <h3 className="font-semibold mb-3">封面图片</h3>
-                   <div className="space-y-3">
-                     {categoryForm?.imageUrl && (
-                       <div className="relative h-32 rounded overflow-hidden">
-                         <img src={categoryForm.imageUrl} alt="Category cover" className="w-full h-full object-cover" />
-                         <div className="absolute top-1 right-1 flex gap-2">
-                           <label className="bg-white p-1 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" title="替换">
-                             <RefreshCw className="h-4 w-4 text-blue-600" />
-                             <input
-                               type="file"
-                               accept="image/*"
-                               className="hidden"
-                               onChange={async (e) => {
-                                 const file = e.target.files?.[0];
-                                 if (!file) return;
-                                 try {
-                                   const url = await apiClient.uploadCategoryImage(file);
-                                   if (url) {
-                                     setCategoryForm({ ...categoryForm, imageUrl: url });
-                                   } else {
-                                     setToast({
-                                       type: 'error',
-                                       text: '替换失败',
-                                       description: `文件: ${file.name}`
-                                     });
-                                     setTimeout(() => setToast(null), 3000);
-                                   }
-                                 } catch (err) {
-                                   console.error(err);
-                                   setToast({
-                                     type: 'error',
-                                     text: '替换失败',
-                                     description: `文件: ${file.name}`
-                                   });
-                                   setTimeout(() => setToast(null), 3000);
-                                 }
-                               }}
-                             />
-                           </label>
-                           <button
-                             className="bg-white p-1 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
-                             onClick={() => {
-                               setCategoryForm({ ...categoryForm, imageUrl: undefined });
-                             }}
-                             title="删除"
-                           >
-                             <Trash2 className="h-4 w-4 text-red-600" />
-                           </button>
+                 {/* 封面图片配置 (New Layout) */}
+                 <div className="mb-6 border p-4 rounded-lg bg-white shadow-sm">
+                   <div className="flex justify-between items-center mb-4">
+                     <h4 className="text-sm font-bold text-slate-800">封面图片</h4>
+                     {categoryForm.imageUrl && (
+                       <button
+                         onClick={() => setCategoryForm(prev => ({ ...prev, imageUrl: '' }))}
+                         className="text-xs text-red-500 hover:text-red-600 flex items-center gap-1"
+                       >
+                         <XCircle className="w-3.5 h-3.5" />
+                         删除图片
+                       </button>
+                     )}
+                   </div>
+
+                   <div className="flex gap-4 h-48"> {/* Fixed height for consistency */}
+
+                     {/* LEFT: Preview Area (Flex-1 to take available space) */}
+                     <div className="flex-1 bg-slate-100 rounded-lg border-2 border-dashed border-slate-200 overflow-hidden relative group">
+                       {categoryForm.imageUrl ? (
+                         <img
+                           src={categoryForm.imageUrl}
+                           alt="Cover Preview"
+                           className="w-full h-full object-cover"
+                         />
+                       ) : (
+                         <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-2">
+                           <ImageIcon className="w-10 h-10 opacity-50" />
+                           <span className="text-xs">暂无图片 (建议 4:3 或 16:9)</span>
+                         </div>
+                       )}
+                     </div>
+
+                     {/* RIGHT: Upload Button Area (Fixed Width) */}
+                     <div className="w-32 flex flex-col gap-2 shrink-0">
+                       <div className="relative h-full">
+                         {/* The Uploader overlays this button visually or acts as the trigger */}
+                         <ImageUpload
+                           type="cover"
+                           value={categoryForm.imageUrl ? [categoryForm.imageUrl] : []}
+                           onChange={(urls) => setCategoryForm(prev => ({ ...prev, imageUrl: urls[0] }))}
+                           maxFiles={1}
+                           className="w-full h-full" // Make dropzone fill this column
+                         />
+
+                         {/* Visual "Button" Overlay (Optional, if ImageUpload doesn't have a good default UI) */}
+                         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-slate-50 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
+                           <Upload className="w-6 h-6 mb-1" />
+                           <span className="text-xs font-medium">
+                             {categoryForm.imageUrl ? '替换图片' : '上传图片'}
+                           </span>
                          </div>
                        </div>
-                     )}
-
-                     {!categoryForm?.imageUrl && (
-                       <div className="h-24 rounded border-dashed border-2 border-slate-200 flex items-center justify-center text-slate-400">
-                         <label className="cursor-pointer">
-                           上传封面图片
-                           <input
-                             type="file"
-                             accept="image/*"
-                             className="hidden"
-                             onChange={async (e) => {
-                               const file = e.target.files?.[0];
-                               if (!file) return;
-                               try {
-                                 const url = await apiClient.uploadCategoryImage(file);
-                                 if (url) {
-                                   setCategoryForm({ ...categoryForm, imageUrl: url });
-                                 } else {
-                                   setToast({
-                                     type: 'error',
-                                     text: '上传失败',
-                                     description: `文件: ${file.name}`
-                                   });
-                                   setTimeout(() => setToast(null), 3000);
-                                 }
-                               } catch (err) {
-                                 console.error(err);
-                                 setToast({
-                                   type: 'error',
-                                   text: '上传失败',
-                                   description: `文件: ${file.name}`
-                                 });
-                                 setTimeout(() => setToast(null), 3000);
-                               }
-                             }}
-                           />
-                         </label>
-                       </div>
-                     )}
+                     </div>
                    </div>
                  </div>
 
@@ -2269,12 +2744,58 @@ const NEW_PLOT_TEMPLATE: Plot = {
                    <div className="grid grid-cols-2 gap-4">
                      <div>
                        <label className="text-sm text-slate-600">采摘时期</label>
-                       <input
-                         className="mt-1 block w-full border rounded-md px-3 py-2"
-                         value={categoryForm?.harvestPeriod ?? ''}
-                         onChange={(e) => setCategoryForm({ ...categoryForm, harvestPeriod: e.target.value })}
-                         placeholder="例如: 3.20-4.4"
-                       />
+                       <div className="flex gap-2 mt-1">
+                         <input
+                           className="flex-1 border rounded-md px-3 py-2"
+                           value={categoryForm?.harvestPeriod ?? ''}
+                           onChange={(e) => setCategoryForm({ ...categoryForm, harvestPeriod: e.target.value })}
+                           placeholder="例如: 3.20-4.4"
+                         />
+                         {/* Harvest Icon Preview/Upload */}
+                         {categoryForm.harvestIcon ? (
+                           <div className="flex items-center gap-2 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
+                             <span className="text-[10px] text-slate-500">图标:</span>
+                             <div className="relative w-6 h-6 group">
+                               <img
+                                 src={categoryForm.harvestIcon}
+                                 alt="harvest icon"
+                                 className="w-full h-full object-contain"
+                               />
+                             </div>
+                             <button
+                               onClick={() => setCategoryForm(prev => ({ ...prev, harvestIcon: undefined }))}
+                               className="text-slate-400 hover:text-red-500 transition-colors"
+                               title="移除图标"
+                             >
+                               <XCircle className="w-4 h-4" />
+                             </button>
+                           </div>
+                         ) : (
+                           <div className="w-8 h-8 relative opacity-50 hover:opacity-100 transition-opacity">
+                             <input
+                               type="file"
+                               accept="image/*"
+                               onChange={async (e) => {
+                                 const file = e.target.files?.[0];
+                                 if (file) {
+                                   try {
+                                     const iconUrl = await uploadCategoryIcon(file);
+                                     if (iconUrl) {
+                                       setCategoryForm(prev => ({ ...prev, harvestIcon: iconUrl }));
+                                     }
+                                   } catch (err) {
+                                     console.error('Upload harvest icon failed:', err);
+                                   }
+                                 }
+                               }}
+                               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                             />
+                             <div className="w-full h-full border-2 border-dashed border-slate-300 rounded flex items-center justify-center bg-white hover:bg-slate-50 transition-colors">
+                               <Upload className="w-3 h-3 text-slate-400" />
+                             </div>
+                           </div>
+                         )}
+                       </div>
                      </div>
                      <div>
                        <label className="text-sm text-slate-600">产量百分比 (%)</label>
@@ -2301,6 +2822,7 @@ const NEW_PLOT_TEMPLATE: Plot = {
                      </div>
                    </div>
                  </div>
+
 
                  {/* Danger Zone - Delete Category */}
                  {selectedCategoryId && selectedCategoryId !== 'new' && (

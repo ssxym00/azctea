@@ -1,4 +1,5 @@
 import { SiteNavbar } from '@/components/public/site-navbar';
+import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { DynamicFooter } from '@/components/public/dynamic-footer';
 import { getFooterConfig } from '@/lib/api-client';
 
@@ -28,13 +29,16 @@ export default async function SiteLayout({ children }: SiteLayoutProps) {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* 客户端导航栏 */}
+      {/* 桌面导航栏 */}
       <SiteNavbar />
 
       {/* 主内容区域 */}
-      <main className="pt-16">
+      <main className="pb-16 md:pb-0 md:pt-[72px]">
         {children}
       </main>
+
+      {/* 移动底部导航栏 */}
+      <MobileBottomNav />
 
       {/* 页脚 - 传递服务端获取的数据 */}
       <DynamicFooter footerData={footerData} />

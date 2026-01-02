@@ -29,10 +29,32 @@ export interface TeaCategory {
   description: string;
   imageUrl?: string;
   harvestPeriod: string;
+  harvestIcon?: string;
   yieldPercentage: number;
   sortOrder: number;
   createdAt?: string;
   updatedAt?: string;
+
+  // --- Sensory Profile Fields ---
+  aromaType?: string;      // 香型-香气 (e.g. 栗香)
+  aromaIntensity?: string; // 香型-强度 (e.g. 浓)
+
+  tasteInitial?: string;   // 滋味-入口 (e.g. 鲜爽)
+  tasteAfter?: string;     // 滋味-回味 (e.g. 回甘快)
+
+  brewCount?: string;      // 耐泡 (e.g. 4泡+)
+
+  brewTemp?: string;       // 冲泡-温度 (e.g. 85℃)
+  brewTime?: string;       // 冲泡-时间 (e.g. 30s)
+
+  // --- Badge Field ---
+  badge?: string;          // 推荐角标 (e.g. "当季", "稀缺", "入门友好")
+
+  // --- Custom Icons for Decision Bar ---
+  aromaIcon?: string;      // 香型图标 URL
+  tasteIcon?: string;      // 滋味图标 URL
+  brewIcon?: string;       // 冲泡图标 URL
+  enduranceIcon?: string;  // 耐泡图标 URL
 }
 
 // 网站资源相关 (背景图等全局资源)
@@ -182,8 +204,30 @@ export interface CreateTeaCategoryInput {
   description: string;
   imageUrl?: string;
   harvestPeriod: string;
+  harvestIcon?: string;
   yieldPercentage?: number;
   sortOrder?: number;
+
+  // --- Sensory Profile Fields ---
+  aromaType?: string;      // 香型-香气 (e.g. 栗香)
+  aromaIntensity?: string; // 香型-强度 (e.g. 浓)
+
+  tasteInitial?: string;   // 滋味-入口 (e.g. 鲜爽)
+  tasteAfter?: string;     // 滋味-回味 (e.g. 回甘快)
+
+  brewCount?: string;      // 耐泡 (e.g. 4泡+)
+
+  brewTemp?: string;       // 冲泡-温度 (e.g. 85℃)
+  brewTime?: string;       // 冲泡-时间 (e.g. 30s)
+
+  // --- Badge Field ---
+  badge?: string;          // 推荐角标 (e.g. "当季", "稀缺", "入门友好")
+
+  // --- Custom Icons for Decision Bar ---
+  aromaIcon?: string;      // 香型图标 URL
+  tasteIcon?: string;      // 滋味图标 URL
+  brewIcon?: string;       // 冲泡图标 URL
+  enduranceIcon?: string;  // 耐泡图标 URL
 }
 
 export interface UpdateTeaCategoryInput extends Partial<CreateTeaCategoryInput> {}

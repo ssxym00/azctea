@@ -26,8 +26,41 @@ body {
     rgb(var(--background-start-rgb));
 }
 
+@layer base {
+  body {
+    @apply font-sans;
+  }
+
+  /* Major Headings -> Serif */
+  h1, h2 {
+    @apply font-serif;
+  }
+
+  /* Minor Headings -> Sans */
+  h3, h4, h5, h6 {
+    @apply font-sans;
+  }
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+
+  /* Arrow Breathing Animation */
+  @keyframes arrow-breathe {
+    0%, 100% {
+      opacity: 0.6;
+      transform: translateX(0);
+    }
+    50% {
+      opacity: 1;
+      transform: translateX(4px);
+    }
+  }
+
+  .arrow-breathe {
+    animation: arrow-breathe 2s ease-in-out infinite;
+    transition: none !important;
   }
 }

@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Menu, X, Leaf } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { Leaf } from 'lucide-react';
 
 export function SiteNavbar() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -18,68 +19,60 @@ export function SiteNavbar() {
 
   const navItems = [
     { href: '/', label: '首页' },
-    { href: '/traceability', label: '溯源查询' },
-    { href: '/shop', label: '在线商城' },
-    { href: '/about', label: '关于我们' },
+    { href: '/growth', label: '生长' },
+    { href: '/trace', label: '溯源' },
+    { href: '/adopt', label: '认养' },
   ];
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-      isScrolled ? 'bg-white/95 backdrop-blur-md shadow-sm border-b border-green-100' : 'bg-transparent'
-    }`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-600 text-white font-bold group-hover:bg-green-700 transition-colors">
-              <Leaf className="h-5 w-5" />
-            </div>
-            <span className="font-bold text-xl text-gray-900 group-hover:text-green-700 transition-colors">
-              AZCTEA
-            </span>
-          </Link>
+    <header
+      className={`
+        hidden md:block fixed top-0 w-full z-40 transition-all duration-300
+        ${isScrolled ? 'bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-100' : 'bg-white border-b border-transparent'}
+      `}
+    >
+      {/* Container: Max width 1280px, Height 72px, Padding 24px */}
+      <div className="max-w-7xl mx-auto px-6 h-[72px] flex items-center justify-between">
 
-          {/* 桌面导航 */}
-          <div className="hidden md:flex items-center space-x-8">
-            {navItems.map((item) => (
+        {/* Left: Brand Area */}
+        <Link href="/" className="flex items-center gap-3 group">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-600 text-white font-bold group-hover:bg-green-700 transition-colors">
+            <Leaf className="h-4 w-4" />
+          </div>
+          <span className="text-xl font-bold tracking-tight text-slate-900 font-serif">
+            AZCTEA
+          </span>
+        </Link>
+
+        {/* Right: Nav Items (New Specs) */}
+        <nav className="flex items-center gap-8">
+          {navItems.map((item) => {
+            const isActive = pathname === item.href;
+            return (
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-gray-700 hover:text-green-600 font-medium transition-colors duration-200 relative group"
+                className="relative group py-2" // Added padding for click area
               >
-                {item.label}
-                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-green-600 group-hover:w-full transition-all duration-200"></span>
-              </Link>
-            ))}
-          </div>
-
-          {/* 移动菜单按钮 */}
-          <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="md:hidden p-2 rounded-md text-gray-700 hover:text-green-600 hover:bg-green-50 transition-colors"
-          >
-            {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
-        </div>
-
-        {/* 移动导航菜单 */}
-        {isMenuOpen && (
-          <div className="md:hidden absolute top-16 left-0 right-0 bg-white border-b border-green-100 shadow-lg">
-            <div className="px-4 py-2 space-y-1">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setIsMenuOpen(false)}
-                  className="block px-3 py-2 text-gray-700 hover:text-green-600 hover:bg-green-50 rounded-md transition-colors"
-                >
+                {/* Text Layer */}
+                <span className={`
+                  text-base font-medium tracking-[0.02em] transition-colors duration-200
+                  ${isActive ? 'text-green-600' : 'text-slate-600 group-hover:text-slate-900'}
+                `}>
                   {item.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
+                </span>
+
+                {/* Underline Layer (Absolute & Centered) */}
+                <span className={`
+                  absolute bottom-0 left-1/2 -translate-x-1/2 h-[2px] bg-green-600 rounded-full transition-all duration-300 ease-out
+                  ${isActive ? 'w-[80%]' : 'w-0 group-hover:w-[80%]'}
+                `} />
+              </Link>
+            );
+          })}
+        </nav>
+
       </div>
-    </nav>
+    </header>
   );
 }

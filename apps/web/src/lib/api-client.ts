@@ -730,6 +730,54 @@ class ApiClient {
     }
   }
 
+  async uploadCategoryIcon(file: File): Promise<string | null> {
+    try {
+      const token = getAuthToken();
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch(`${this.baseUrl}/categories/upload?type=icon`, {
+        method: 'POST',
+        headers: {
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('上传品类图标失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('uploadCategoryIcon error', e);
+      return null;
+    }
+  }
+
+  async uploadCategoryCover(file: File): Promise<string | null> {
+    try {
+      const token = getAuthToken();
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch(`${this.baseUrl}/categories/upload?type=cover`, {
+        method: 'POST',
+        headers: {
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn('上传品类封面失败', json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error('uploadCategoryCover error', e);
+      return null;
+    }
+  }
+
   /**
    * 更新页脚配置
    */
@@ -787,6 +835,8 @@ export const getAssets = () => apiClient.getAssets();
 export const getFooterConfig = (queryParams?: string) => apiClient.getFooterConfig(queryParams);
 export const getHeroConfig = (queryParams?: string) => apiClient.getHeroConfig(queryParams);
 export const uploadHeroBackgroundImage = (file: File) => apiClient.uploadHeroBackgroundImage(file);
+export const uploadCategoryIcon = (file: File) => apiClient.uploadCategoryIcon(file);
+export const uploadCategoryCover = (file: File) => apiClient.uploadCategoryCover(file);
 
 // 新增的hero管理方法
 export const getAllHeroConfigs = () => apiClient.getAllHeroConfigs();

@@ -120,10 +120,32 @@ model TeaCategory {
   description    String   // 品类描述
   imageUrl       String?  // 封面图片 URL
   harvestPeriod  String   // 采摘时期，如"3.20-4.4"
+  harvestIcon    String?  // 采摘时期图标 URL
   yieldPercentage Int     // 产量百分比，如7
   sortOrder      Int      @default(0) // 排序顺序
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+
+  // --- Sensory Profile Fields ---
+  aromaType      String? // 香型-香气 (e.g. 栗香)
+  aromaIntensity String? // 香型-强度 (e.g. 浓)
+
+  tasteInitial   String? // 滋味-入口 (e.g. 鲜爽)
+  tasteAfter     String? // 滋味-回味 (e.g. 回甘快)
+
+  brewCount      String? // 耐泡 (e.g. 4泡+)
+
+  brewTemp       String? // 冲泡-温度 (e.g. 85℃)
+  brewTime       String? // 冲泡-时间 (e.g. 30s)
+
+  // --- Badge Field ---
+  badge          String? // 推荐角标 (e.g. "当季", "稀缺", "入门友好")
+
+  // --- Custom Icons for Decision Bar ---
+  aromaIcon      String? // 香型图标 URL
+  tasteIcon      String? // 滋味图标 URL
+  brewIcon       String? // 冲泡图标 URL
+  enduranceIcon  String? // 耐泡图标 URL
 
   @@map("tea_categories")
 }

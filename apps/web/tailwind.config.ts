@@ -12,6 +12,12 @@ const config: Config = {
         background: "var(--background)",
         foreground: "var(--foreground)",
       },
+      fontFamily: {
+        // Set Noto Sans SC as the default sans stack
+        sans: ['"Noto Sans SC"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // Set Noto Serif SC as the serif stack
+        serif: ['"Noto Serif SC"', 'ui-serif', 'Georgia', 'serif'],
+      },
     },
   },
   plugins: [],

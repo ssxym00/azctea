@@ -1,11 +1,43 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
+import { z } from 'zod';
 import { ApiResponse, TeaCategory, CreateTeaCategoryInput, UpdateTeaCategoryInput } from '@azctea/shared';
 import { prisma } from '../lib/prisma';
 import { deleteFile, uploadFile } from '../services/cos.service';
 
 // Configure multer for file uploads
 const upload = multer({ storage: multer.memoryStorage() });
+
+// Zod validation schemas
+const createCategorySchema = z.object({
+  name: z.string().min(1, '品类名称不能为空'),
+  description: z.string().min(1, '品类描述不能为空'),
+  imageUrl: z.string().optional(),
+  harvestPeriod: z.string().min(1, '采摘时期不能为空'),
+  harvestIcon: z.string().optional(),
+  yieldPercentage: z.number().optional(),
+  sortOrder: z.number().optional(),
+
+  // Sensory Profile Fields
+  aromaType: z.string().optional(),
+  aromaIntensity: z.string().optional(),
+  tasteInitial: z.string().optional(),
+  tasteAfter: z.string().optional(),
+  brewCount: z.string().optional(),
+  brewTemp: z.string().optional(),
+  brewTime: z.string().optional(),
+
+  // Badge Field
+  badge: z.string().optional(),
+
+  // Custom Icon Fields
+  aromaIcon: z.string().optional(),
+  tasteIcon: z.string().optional(),
+  brewIcon: z.string().optional(),
+  enduranceIcon: z.string().optional(),
+});
+
+const updateCategorySchema = createCategorySchema.partial();
 
 const router = Router();
 
@@ -74,16 +106,18 @@ router.get('/:id', async (req: Request, res: Response) => {
  */
 router.post('/', async (req: Request, res: Response) => {
   try {
-    const data: CreateTeaCategoryInput = req.body;
-
-    // 基础验证
-    if (!data.name || !data.description || !data.harvestPeriod) {
+    // Validate request body with Zod
+    const validationResult = createCategorySchema.safeParse(req.body);
+    if (!validationResult.success) {
       const response: ApiResponse<null> = {
         success: false,
-        error: '缺少必要字段',
+        error: '输入数据验证失败',
+        message: validationResult.error.issues.map(issue => issue.message).join(', '),
       };
       return res.status(400).json(response);
     }
+
+    const data = validationResult.data;
 
     const category = await prisma.teaCategory.create({
       data: {
@@ -91,8 +125,21 @@ router.post('/', async (req: Request, res: Response) => {
         description: data.description,
         imageUrl: data.imageUrl,
         harvestPeriod: data.harvestPeriod,
+        harvestIcon: data.harvestIcon,
         yieldPercentage: data.yieldPercentage || 0,
         sortOrder: data.sortOrder || 0,
+        aromaType: data.aromaType,
+        aromaIntensity: data.aromaIntensity,
+        tasteInitial: data.tasteInitial,
+        tasteAfter: data.tasteAfter,
+        brewCount: data.brewCount,
+        brewTemp: data.brewTemp,
+        brewTime: data.brewTime,
+        badge: data.badge,
+        aromaIcon: data.aromaIcon,
+        tasteIcon: data.tasteIcon,
+        brewIcon: data.brewIcon,
+        enduranceIcon: data.enduranceIcon,
       },
     });
 
@@ -119,7 +166,19 @@ router.post('/', async (req: Request, res: Response) => {
 router.put('/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const data: UpdateTeaCategoryInput = req.body;
+
+    // Validate request body with Zod
+    const validationResult = updateCategorySchema.safeParse(req.body);
+    if (!validationResult.success) {
+      const response: ApiResponse<null> = {
+        success: false,
+        error: '输入数据验证失败',
+        message: validationResult.error.issues.map(issue => issue.message).join(', '),
+      };
+      return res.status(400).json(response);
+    }
+
+    const data = validationResult.data;
 
     // 检查品类是否存在
     const existingCategory = await prisma.teaCategory.findUnique({
@@ -145,8 +204,50 @@ router.put('/:id', async (req: Request, res: Response) => {
 
     const category = await prisma.teaCategory.update({
       where: { id },
-      data,
+      data: {
+        name: data.name,
+        description: data.description,
+        imageUrl: data.imageUrl,
+        harvestPeriod: data.harvestPeriod,
+        harvestIcon: data.harvestIcon,
+        yieldPercentage: data.yieldPercentage,
+        sortOrder: data.sortOrder,
+        aromaType: data.aromaType,
+        aromaIntensity: data.aromaIntensity,
+        tasteInitial: data.tasteInitial,
+        tasteAfter: data.tasteAfter,
+        brewCount: data.brewCount,
+        brewTemp: data.brewTemp,
+        brewTime: data.brewTime,
+        badge: data.badge,
+        aromaIcon: data.aromaIcon,
+        tasteIcon: data.tasteIcon,
+        brewIcon: data.brewIcon,
+        enduranceIcon: data.enduranceIcon,
+      },
     });
+
+    // 清理被替换或删除的图片文件
+    try {
+      const fieldsToCheck = ['imageUrl', 'harvestIcon', 'aromaIcon', 'tasteIcon', 'brewIcon', 'enduranceIcon'] as const;
+
+      for (const field of fieldsToCheck) {
+        const oldUrl = existingCategory[field];
+        const newUrl = data[field];
+
+        // 如果旧的URL存在且新的URL不同（包括被清空的情况），删除旧文件
+        if (oldUrl && newUrl !== undefined && oldUrl !== newUrl) {
+          console.log(`[Cleanup] 检测到文件变更: ${field} - 删除旧文件`);
+          // 异步删除，不阻塞响应
+          deleteFile(oldUrl).catch(error => {
+            console.error(`[Cleanup] 删除文件失败 ${field}:`, oldUrl, error);
+          });
+        }
+      }
+    } catch (error) {
+      console.error('[Cleanup] 文件清理过程中发生错误:', error);
+      // 不因清理失败而影响主要更新操作
+    }
 
     const response: ApiResponse<TeaCategory> = {
       success: true,
@@ -217,14 +318,27 @@ router.delete('/:id', async (req: Request, res: Response) => {
 });
 
 /**
- * POST /api/categories/upload - 上传品类封面图片
+ * POST /api/categories/upload - 上传品类图片（封面或图标）
  */
 router.post('/upload', upload.single('image'), async (req: Request, res: Response) => {
   try {
     if (!req.file || !req.file.buffer) {
       return res.status(400).json({ success: false, error: 'no file' });
     }
-    const url = await uploadFile(req.file.buffer, 'azctea/落地页管理/品类管理', req.file.originalname);
+
+    // Get upload type from query parameter
+    const uploadType = req.query.type as string;
+    let directory = 'azctea/落地页管理/品类管理';
+
+    if (uploadType === 'cover') {
+      directory = 'azctea/落地页管理/品类管理/品类封面图片';
+    } else if (uploadType === 'icon') {
+      directory = 'azctea/落地页管理/品类管理/感官特征图标';
+    } else if (uploadType === 'harvest') {
+      directory = 'azctea/落地页管理/品类管理/采摘时期图标';
+    }
+
+    const url = await uploadFile(req.file.buffer, directory, req.file.originalname);
     return res.json({ success: true, data: url });
   } catch (err) {
     console.error('upload category image failed', err);
