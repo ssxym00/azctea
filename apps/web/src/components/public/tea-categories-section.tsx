@@ -270,10 +270,10 @@ export function TeaCategoriesSection({ categories }: TeaCategoriesSectionProps) 
   }
 
   return (
-    <section className="py-20 bg-white">
+    <section className="py-6 md:py-24 bg-white border-b border-slate-50 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* 标题 */}
-        <div className="text-center mb-16 space-y-4">
+        <div className="text-center mb-4 md:mb-16 space-y-4">
           <h2 className="text-3xl md:text-4xl font-serif font-medium text-slate-800 tracking-tight antialiased">
             四季甄选 · 品类一览
           </h2>
@@ -283,7 +283,7 @@ export function TeaCategoriesSection({ categories }: TeaCategoriesSectionProps) 
         </div>
 
         {/* 品类网格 */}
-        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-8 mb-12">
+        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-8 mt-4 md:mt-12 mb-12">
           {sortedCategories.map((category) => (
             <CategoryCard key={category.id} category={category} />
           ))}
