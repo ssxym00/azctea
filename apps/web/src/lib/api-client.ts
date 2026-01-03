@@ -784,7 +784,7 @@ class ApiClient {
   async updateFooterConfig(data: UpdateFooterConfigInput): Promise<FooterConfig | null> {
     try {
       const res = await fetch(`${this.baseUrl}/footer`, {
-        method: 'PUT',
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
@@ -796,6 +796,29 @@ class ApiClient {
       return json.data;
     } catch (e) {
       console.error('更新页脚配置失败', e);
+      return null;
+    }
+  }
+
+  /**
+   * 通用文件上传方法
+   */
+  async uploadFile(file: File, type: string): Promise<string | null> {
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch(`${this.baseUrl}/footer/upload?type=${type}`, {
+        method: 'POST',
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        console.warn(`上传文件失败 (${type})`, json);
+        return null;
+      }
+      return json.data;
+    } catch (e) {
+      console.error(`上传文件失败 (${type})`, e);
       return null;
     }
   }

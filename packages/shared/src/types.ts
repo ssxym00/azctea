@@ -80,14 +80,30 @@ export interface UpdateSiteAssetInput extends Partial<CreateSiteAssetInput> {}
 // 页脚配置相关
 export interface FooterConfig {
   id: string;
+
+  // New Basic Info fields
+  siteName?: string;
+  logoUrl?: string;
+  socialLinks?: string | SocialLink[]; // Allow string (from DB) or array (for UI)
+
+  // Existing UI fields
   copyright?: string;
-  icpNumber?: string;
-  policeIcp?: string;
+  icp?: string;
+  police?: string;
   phone?: string;
   email?: string;
   address?: string;
   qrCodeUrl?: string;
+
   updatedAt?: string;
+}
+
+// Social Link interface for social media
+export interface SocialLink {
+  id?: string;
+  name: string;
+  url: string;
+  iconUrl?: string;
 }
 
 export interface UpdateFooterConfigInput extends Partial<Omit<FooterConfig, 'id' | 'updatedAt'>> {}

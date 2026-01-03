@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { MapPin, Mountain, Leaf, Layers, ChevronRight, Plus, Trash2, RefreshCw, MousePointerClick, FileText, Phone, Mail, QrCode, ArrowUp, ArrowDown, XCircle, Upload, ImageIcon } from 'lucide-react';
+import { MapPin, Mountain, Leaf, Layers, ChevronRight, Plus, Trash2, RefreshCw, MousePointerClick, FileText, Phone, Mail, QrCode, ArrowUp, ArrowDown, XCircle, Upload, ImageIcon, Globe, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import {
   apiClient,
@@ -17,7 +17,7 @@ import {
   deleteHeroConfig,
   toggleHeroConfigStatus
 } from '@/lib/api-client';
-import { TeaCategory, SiteAsset, FooterConfig, HeroConfig, CreatePlotInput } from '@azctea/shared';
+import { TeaCategory, SiteAsset, FooterConfig, SocialLink, HeroConfig, CreatePlotInput } from '@azctea/shared';
 import { ImageUpload } from '@/components/ui/image-upload';
 import { InfoPopover } from '@/components/ui/info-popover';
 
@@ -353,7 +353,13 @@ export default function LandingAdminPage() {
       const data = await apiClient.getFooterConfig(`?_t=${timestamp}&_r=${random}`);
       if (data) {
         setFooterConfig(data);
-        setFooterForm(data);
+        // Parse socialLinks from JSON string to array if needed
+        setFooterForm({
+          ...data,
+          socialLinks: typeof data.socialLinks === 'string'
+            ? JSON.parse(data.socialLinks)
+            : (data.socialLinks || [])
+        });
       }
     } catch (e) {
       console.error('loadFooterConfig error', e);
@@ -705,9 +711,14 @@ export default function LandingAdminPage() {
     try {
       // 确保只发送可更新的字段，排除 id 和 updatedAt
       const updateData = {
+        // New fields
+        siteName: footerForm.siteName,
+        logoUrl: footerForm.logoUrl,
+        socialLinks: footerForm.socialLinks,
+        // Existing fields
         copyright: footerForm.copyright,
-        icpNumber: footerForm.icpNumber,
-        policeIcp: footerForm.policeIcp,
+        icp: footerForm.icp,
+        police: footerForm.police,
         phone: footerForm.phone,
         email: footerForm.email,
         address: footerForm.address,
@@ -717,7 +728,13 @@ export default function LandingAdminPage() {
       const updatedConfig = await apiClient.updateFooterConfig(updateData);
       if (updatedConfig) {
         setFooterConfig(updatedConfig);
-        setFooterForm(updatedConfig); // 同步更新表单状态
+        // Parse socialLinks from JSON string to array if needed
+        setFooterForm({
+          ...updatedConfig,
+          socialLinks: typeof updatedConfig.socialLinks === 'string'
+            ? JSON.parse(updatedConfig.socialLinks)
+            : (updatedConfig.socialLinks || [])
+        }); // 同步更新表单状态
         setToast({
           type: 'success',
           text: '保存成功',
@@ -2106,8 +2123,260 @@ export default function LandingAdminPage() {
                </div>
              </div>
 
-             {/* Card 1: Legal & Copyright */}
-             <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+            {/* Card 0: Basic Info */}
+            <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+              <h3 className="font-semibold mb-3 flex items-center gap-2">
+                <Globe className="h-4 w-4" />
+                基本信息
+              </h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm text-slate-600">站点名称</label>
+                  <input
+                    className="mt-1 block w-full border rounded-md px-3 py-2"
+                    value={footerForm?.siteName ?? ''}
+                    onChange={(e) => setFooterForm(prev => ({ ...prev, siteName: e.target.value }))}
+                    placeholder="AZCTEA"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm text-slate-600">Logo 上传</label>
+                  <div className="mt-2">
+                    {footerForm?.logoUrl ? (
+                      <div className="relative w-24 h-24 rounded border overflow-hidden group">
+                        <img src={footerForm.logoUrl} alt="Footer Logo" className="w-full h-full object-contain" />
+                        <div className="absolute top-1 right-1 flex gap-1">
+                          <label className="bg-white p-1 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" title="替换">
+                            <RefreshCw className="h-3 w-3 text-blue-600" />
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                try {
+                                  const url = await apiClient.uploadFile(file, 'footer-logo');
+                                  if (url) {
+                                    setFooterForm(prev => ({ ...prev, logoUrl: url }));
+                                  } else {
+                                    setToast({
+                                      type: 'error',
+                                      text: '上传失败',
+                                      description: `文件: ${file.name}`
+                                    });
+                                    setTimeout(() => setToast(null), 3000);
+                                  }
+                                } catch (err) {
+                                  console.error(err);
+                                  setToast({
+                                    type: 'error',
+                                    text: '上传失败',
+                                    description: `文件: ${file.name}`
+                                  });
+                                  setTimeout(() => setToast(null), 3000);
+                                }
+                              }}
+                            />
+                          </label>
+                          <button
+                            className="bg-white p-1 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={() => {
+                              setFooterForm(prev => ({ ...prev, logoUrl: undefined }));
+                            }}
+                            title="删除"
+                          >
+                            <Trash2 className="h-3 w-3 text-red-600" />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-24 h-24 rounded border-dashed border-2 border-slate-200 flex items-center justify-center text-slate-400">
+                        <label className="cursor-pointer text-center">
+                          <Upload className="h-6 w-6 mx-auto mb-1" />
+                          <span className="text-xs">上传Logo</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              try {
+                                const url = await apiClient.uploadFile(file, 'footer-logo');
+                                if (url) {
+                                  setFooterForm(prev => ({ ...prev, logoUrl: url }));
+                                } else {
+                                  setToast({
+                                    type: 'error',
+                                    text: '上传失败',
+                                    description: `文件: ${file.name}`
+                                  });
+                                  setTimeout(() => setToast(null), 3000);
+                                }
+                              } catch (err) {
+                                console.error(err);
+                                setToast({
+                                  type: 'error',
+                                  text: '上传失败',
+                                  description: `文件: ${file.name}`
+                                });
+                                setTimeout(() => setToast(null), 3000);
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 0.5: Social Media */}
+            <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-semibold flex items-center gap-2">
+                  <Share2 className="h-4 w-4" />
+                  社交媒体
+                </h3>
+                <button
+                  className="inline-flex items-center px-3 py-1 rounded-md text-green-600 hover:bg-green-50 text-sm"
+                  onClick={() => {
+                    const newLink: SocialLink = { name: '', url: '', iconUrl: '' };
+                    setFooterForm(prev => ({
+                      ...prev,
+                      socialLinks: [...(prev?.socialLinks || []), newLink]
+                    }));
+                  }}
+                >
+                  <Plus className="h-3 w-3 mr-1" />
+                  添加链接
+                </button>
+              </div>
+              <div className="space-y-3">
+                {(Array.isArray(footerForm?.socialLinks) ? footerForm.socialLinks : []).map((link, index) => (
+                  <div key={index} className="flex items-center gap-3 p-3 border rounded-md">
+                    {/* Icon Upload */}
+                    <div className="flex-shrink-0">
+                      {link.iconUrl ? (
+                        <div className="relative w-10 h-10 rounded border overflow-hidden group">
+                          <img src={link.iconUrl} alt="Social Icon" className="w-full h-full object-contain" />
+                          <div className="absolute -top-1 -right-1 flex gap-1">
+                            <label className="bg-white p-0.5 rounded-full shadow-sm cursor-pointer" title="替换">
+                              <RefreshCw className="h-3 w-3 text-blue-600" />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  try {
+                                    const url = await apiClient.uploadFile(file, 'footer-social');
+                                    if (url) {
+                                      setFooterForm(prev => {
+                                        const socialLinks = [...(prev?.socialLinks || [])];
+                                        socialLinks[index] = { ...socialLinks[index], iconUrl: url };
+                                        return { ...prev, socialLinks };
+                                      });
+                                    }
+                                  } catch (err) {
+                                    console.error(err);
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="w-10 h-10 rounded border-dashed border border-slate-300 flex items-center justify-center">
+                          <label className="cursor-pointer">
+                            <Plus className="h-4 w-4 text-slate-400" />
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                try {
+                                  const url = await apiClient.uploadFile(file, 'footer-social');
+                                  if (url) {
+                                    setFooterForm(prev => {
+                                      const socialLinks = [...(prev?.socialLinks || [])];
+                                      socialLinks[index] = { ...socialLinks[index], iconUrl: url };
+                                      return { ...prev, socialLinks };
+                                    });
+                                  }
+                                } catch (err) {
+                                  console.error(err);
+                                }
+                              }}
+                            />
+                          </label>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Name Input */}
+                    <div className="flex-1">
+                      <input
+                        className="block w-full border rounded px-2 py-1 text-sm"
+                        placeholder="平台名称"
+                        value={link.name}
+                        onChange={(e) => {
+                          setFooterForm(prev => {
+                            const socialLinks = [...(prev?.socialLinks || [])];
+                            socialLinks[index] = { ...socialLinks[index], name: e.target.value };
+                            return { ...prev, socialLinks };
+                          });
+                        }}
+                      />
+                    </div>
+
+                    {/* URL Input */}
+                    <div className="flex-1">
+                      <input
+                        className="block w-full border rounded px-2 py-1 text-sm"
+                        placeholder="https://..."
+                        value={link.url}
+                        onChange={(e) => {
+                          setFooterForm(prev => {
+                            const socialLinks = [...(prev?.socialLinks || [])];
+                            socialLinks[index] = { ...socialLinks[index], url: e.target.value };
+                            return { ...prev, socialLinks };
+                          });
+                        }}
+                      />
+                    </div>
+
+                    {/* Remove Button */}
+                    <button
+                      className="flex-shrink-0 p-1 text-red-600 hover:bg-red-50 rounded"
+                      onClick={() => {
+                        setFooterForm(prev => ({
+                          ...prev,
+                          socialLinks: (prev?.socialLinks || []).filter((_, i) => i !== index)
+                        }));
+                      }}
+                      title="删除"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+
+                {(footerForm?.socialLinks || []).length === 0 && (
+                  <div className="text-center py-8 text-slate-400 text-sm">
+                    暂无社交媒体链接，点击上方按钮添加
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Card 1: Legal & Copyright */}
+            <div className="bg-white rounded-xl border p-4 shadow-sm mb-4">
                <h3 className="font-semibold mb-3 flex items-center gap-2">
                  <FileText className="h-4 w-4" />
                  版权与备案
@@ -2126,8 +2395,8 @@ export default function LandingAdminPage() {
                    <label className="text-sm text-slate-600">ICP 备案号</label>
                    <input
                      className="mt-1 block w-full border rounded-md px-3 py-2"
-                     value={footerForm?.icpNumber ?? ''}
-                     onChange={(e) => setFooterForm({ ...footerForm, icpNumber: e.target.value })}
+                     value={footerForm?.icp ?? ''}
+                     onChange={(e) => setFooterForm(prev => ({ ...prev, icp: e.target.value }))}
                      placeholder="浙ICP备xxxxxxxx号"
                    />
                  </div>
@@ -2135,8 +2404,8 @@ export default function LandingAdminPage() {
                    <label className="text-sm text-slate-600">公安备案 (可选)</label>
                    <input
                      className="mt-1 block w-full border rounded-md px-3 py-2"
-                     value={footerForm?.policeIcp ?? ''}
-                     onChange={(e) => setFooterForm({ ...footerForm, policeIcp: e.target.value })}
+                     value={footerForm?.police ?? ''}
+                     onChange={(e) => setFooterForm(prev => ({ ...prev, police: e.target.value }))}
                      placeholder="浙公网安备xxxxxxxxxxxx号"
                    />
                  </div>

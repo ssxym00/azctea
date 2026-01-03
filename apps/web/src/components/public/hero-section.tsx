@@ -143,21 +143,21 @@ export function HeroSection({ heroConfig, heroAsset }: HeroSectionProps) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.6 }}
-          className="flex flex-col gap-6 sm:flex-row sm:gap-8"
+          className="flex flex-row items-center justify-center gap-4 w-full"
         >
           <Link
             href="/growth"
-            className="inline-flex items-center gap-2 rounded-full bg-green-600/90 px-8 py-4 text-lg font-semibold text-white shadow-xl backdrop-blur-sm transition-all hover:bg-green-600 hover:scale-105 hover:shadow-2xl tracking-[0.02em]"
+            className="group flex items-center justify-center px-6 py-3 rounded-full bg-white text-green-900 font-bold hover:bg-green-50 transition shadow-lg hover:shadow-xl active:scale-95"
           >
-            看生长
-            <ArrowRight className="h-5 w-5" />
+            <span>查看生长实况</span>
+            <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
           </Link>
 
           <Link
             href="/adopt"
-            className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-8 py-4 text-lg font-semibold text-white backdrop-blur-md transition-all hover:bg-white/20 hover:border-white/50 tracking-[0.02em]"
+            className="flex items-center justify-center px-6 py-3 rounded-full border border-white/40 bg-white/10 backdrop-blur-sm text-white font-medium hover:bg-white/20 transition hover:border-white/60 active:scale-95"
           >
-            去认养
+            认养一块茶地
           </Link>
         </motion.div>
 

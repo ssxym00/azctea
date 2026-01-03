@@ -86,13 +86,22 @@ model SiteAsset {
 // 页脚配置模型 (单例配置)
 model FooterConfig {
   id          String   @id @default(cuid())
-  copyright   String?  // e.g. "© 2025 AZCTEA. All rights reserved."
-  icpNumber   String?  // e.g. "浙ICP备xxxxxxxx号"
-  policeIcp   String?  // 可选：公安备案
+
+  // ✅ NEW: Basic Info
+  siteName    String?
+  logoUrl     String?
+  socialLinks String?  // JSON string
+
+  // ✅ EXISTING UI FIELDS (Add these to persist them)
+  copyright   String?
+  icp         String?
+  police      String?
   phone       String?
   email       String?
   address     String?
-  qrCodeUrl   String?  // 微信公众号或小程序二维码
+  qrCodeUrl   String?  // For the QR code upload
+
+  createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@map("footer_configs")
