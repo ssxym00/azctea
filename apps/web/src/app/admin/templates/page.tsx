@@ -32,7 +32,7 @@ const TEMPLATES: TemplateItem[] = [
       '统一管理产品等级（等级名称、徽章图片），批次管理中可直接下拉选择',
     Icon: Trophy,
     theme: { text: 'text-amber-600', bg: 'bg-amber-50', hoverBorder: 'hover:border-amber-200' },
-    link: '/admin/templates/grades',
+    link: '/admin/templates/grade',
   },
   {
     id: 'weather',
@@ -59,7 +59,7 @@ const TEMPLATES: TemplateItem[] = [
       '为五个制作步骤（摊晾、杀青、揉捻、干燥、分拣）设置默认文案，新增批次时自动填充',
     Icon: Palette,
     theme: { text: 'text-indigo-600', bg: 'bg-indigo-50', hoverBorder: 'hover:border-indigo-200' },
-    link: '/admin/templates/steps',
+    link: '/admin/templates/production-steps',
   },
   {
     id: 'titles',

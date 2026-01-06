@@ -16,6 +16,9 @@ import footerRoutes from './routes/footer.routes';
 import heroRoutes from './routes/hero.routes';
 import uploadRoutes from './routes/upload.routes';
 import weatherTemplatesRoutes from './routes/weather-templates.routes';
+import gradeTemplatesRoutes from './routes/grade-templates.routes';
+import productionStepTemplatesRoutes from './routes/production-step-templates.routes';
+import growthRecordsRoutes from './routes/growth-records.routes';
 
 // 环境变量已通过 import 'dotenv/config' 加载
 
@@ -56,6 +59,9 @@ app.use('/api/hero', heroRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/personnel', personnelRoutes);
 app.use('/api/weather-templates', weatherTemplatesRoutes);
+app.use('/api/grade-templates', gradeTemplatesRoutes);
+app.use('/api/production-step-templates', productionStepTemplatesRoutes);
+app.use('/api/growth-records', growthRecordsRoutes);
 app.use('/api/upload', uploadRoutes);
 
 // 404 处理
@@ -94,12 +100,15 @@ app.listen(PORT, () => {
   console.log(`   GET  /api/categories/:id - 获取茶叶品类详情`);
   console.log(`   PUT  /api/categories/:id - 更新茶叶品类`);
   console.log(`   DELETE /api/categories/:id - 删除茶叶品类`);
-  console.log(`   GET  /api/assets - 获取所有网站资源`);
-  console.log(`   POST /api/assets - 创建网站资源`);
-  console.log(`   GET  /api/assets/:key - 获取网站资源详情`);
-  console.log(`   PUT  /api/assets/:key - 更新网站资源`);
-  console.log(`   DELETE /api/assets/:key - 删除网站资源`);
+   console.log(`   GET  /api/assets - 获取所有网站资源`);
+   console.log(`   POST /api/assets - 创建网站资源`);
+   console.log(`   GET  /api/assets/:key - 获取网站资源详情`);
+   console.log(`   PUT  /api/assets/:key - 更新网站资源`);
+   console.log(`   DELETE /api/assets/:key - 删除网站资源`);
    console.log(`   GET  /api/footer - 获取页脚配置`);
    console.log(`   PUT  /api/footer - 更新页脚配置`);
+   console.log(`   GET  /api/growth-records - 获取生长记录`);
+   console.log(`   POST /api/growth-records - 创建/更新生长记录`);
+   console.log(`   GET  /api/growth-records/stats/:month - 获取月份统计`);
    console.log(`   POST /api/upload - 通用文件上传 (支持多种类型)`);
 });

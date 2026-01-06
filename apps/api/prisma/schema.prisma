@@ -267,3 +267,71 @@ model WeatherTemplate {
 
   @@map("weather_templates")
 }
+
+// 等级模板模型
+model GradeTemplate {
+  id        String   @id @default(cuid())
+  name      String   // e.g., "Premium", "First Class"
+  iconUrl   String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("grade_templates")
+}
+
+// 制作步骤模板模型
+model ProductionStepTemplate {
+  id        String   @id @default(cuid())
+  name      String   // e.g. "杀青"
+  sortOrder Int      @default(0)
+
+  // Handcrafted Fields (手工匠心)
+  manualPurpose   String? @db.Text // 工艺目的
+  manualOperation String? @db.Text // 操作方法
+  manualSensory   String? @db.Text // 感官变化
+  manualValue     String? @db.Text // 工艺价值
+
+  // Modern Process Fields (现代工艺)
+  modernPurpose   String? @db.Text
+  modernOperation String? @db.Text
+  modernSensory   String? @db.Text
+  modernValue     String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("production_step_templates")
+}
+
+// 生长记录模型
+model GrowthRecord {
+  id        String   @id @default(cuid())
+  date      DateTime @unique // One record per day
+
+  // --- Step 1: Basic Info ---
+  coverUrl      String   // Showcase image
+  weatherId     String?  // Linked to WeatherTemplate
+  minTemp       Int?
+  maxTemp       Int?
+  plotName      String   // e.g., "台北三号"
+  recorderId    String?  // Linked to PersonnelTemplate
+  farmingType   String?  // e.g. "None", "Weeding", "Fertilizing"
+  summary       String   @db.Text // Core log summary
+
+  // --- Step 2: Detailed Info ---
+  images        String[] // Array of URLs for carousel
+  sunshineHours Float?   // Environment data
+  precipitation Float?
+  avgTemp       Float?
+  humidity      Float?
+  content       String?  @db.Text // Detailed diary
+  phenology     String?  @db.Text // Phenological observation
+  farmingDetails String? @db.Text // Details if farmingType != "None"
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("growth_records")
+}

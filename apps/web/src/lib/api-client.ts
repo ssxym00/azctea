@@ -922,6 +922,232 @@ export const deleteWeatherTemplate = async (id: string) => {
   }
 };
 
+// 等级模板相关方法
+export const getGradeTemplates = async () => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/grade-templates`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const result = await res.json();
+    if (!result.success || !result.data) return [];
+    return result.data as Array<{ id: string; name: string; iconUrl: string; sortOrder: number; isActive: boolean; createdAt: string; updatedAt: string }>;
+  } catch (e) {
+    console.error('获取等级模板列表失败', e);
+    return [];
+  }
+};
+
+export const createGradeTemplate = async (formData: FormData) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/grade-templates`, {
+      method: 'POST',
+      body: formData,
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      console.warn('创建等级模板失败', json);
+      return null;
+    }
+    return json.data;
+  } catch (e) {
+    console.error('上传并创建等级模板失败', e);
+    return null;
+  }
+};
+
+export const updateGradeTemplate = async (id: string, formData: FormData) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/grade-templates/${id}`, {
+      method: 'PUT',
+      body: formData,
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      console.warn('更新等级模板失败', json);
+      return null;
+    }
+    return json.data;
+  } catch (e) {
+    console.error('更新等级模板失败', e);
+    return null;
+  }
+};
+
+export const deleteGradeTemplate = async (id: string) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/grade-templates/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    return res.ok && json.success;
+  } catch (e) {
+    console.error('删除等级模板失败', e);
+    return false;
+  }
+};
+
+// 制作步骤模板相关方法
+export const getProductionStepTemplates = async () => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/production-step-templates`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const result = await res.json();
+    if (!result.success || !result.data) return [];
+    return result.data as Array<{
+      id: string;
+      name: string;
+      sortOrder: number;
+      manualPurpose?: string;
+      manualOperation?: string;
+      manualSensory?: string;
+      manualValue?: string;
+      modernPurpose?: string;
+      modernOperation?: string;
+      modernSensory?: string;
+      modernValue?: string;
+      createdAt: string;
+      updatedAt: string;
+    }>;
+  } catch (e) {
+    console.error('获取制作步骤模板列表失败', e);
+    return [];
+  }
+};
+
+export const createProductionStepTemplate = async (data: any) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/production-step-templates`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      console.warn('创建制作步骤模板失败', json);
+      return null;
+    }
+    return json.data;
+  } catch (e) {
+    console.error('创建制作步骤模板失败', e);
+    return null;
+  }
+};
+
+export const updateProductionStepTemplate = async (id: string, data: any) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/production-step-templates/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      console.warn('更新制作步骤模板失败', json);
+      return null;
+    }
+    return json.data;
+  } catch (e) {
+    console.error('更新制作步骤模板失败', e);
+    return null;
+  }
+};
+
+export const deleteProductionStepTemplate = async (id: string) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/production-step-templates/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    return res.ok && json.success;
+  } catch (e) {
+    console.error('删除制作步骤模板失败', e);
+    return false;
+  }
+};
+
+// 生长记录相关方法
+export const getGrowthRecordByDate = async (date: string) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/growth-records/date/${date}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const result = await res.json();
+    if (!result.success) return null;
+    return result.data;
+  } catch (e) {
+    console.error('获取生长记录失败', e);
+    return null;
+  }
+};
+
+export const getGrowthRecords = async (month?: string) => {
+  try {
+    const url = month
+      ? `${API_BASE_URL}/growth-records?month=${month}`
+      : `${API_BASE_URL}/growth-records`;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const result = await res.json();
+    if (!result.success || !result.data) return [];
+    return result.data;
+  } catch (e) {
+    console.error('获取生长记录列表失败', e);
+    return [];
+  }
+};
+
+export const upsertGrowthRecord = async (formData: FormData) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/growth-records`, {
+      method: 'POST',
+      body: formData,
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      console.warn('创建/更新生长记录失败', json);
+      return null;
+    }
+    return json.data;
+  } catch (e) {
+    console.error('创建/更新生长记录失败', e);
+    return null;
+  }
+};
+
+export const getGrowthStats = async (month: string) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/growth-records/stats/${month}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const result = await res.json();
+    if (!result.success) return null;
+    return result.data;
+  } catch (e) {
+    console.error('获取生长统计失败', e);
+    return null;
+  }
+};
+
+export const deleteGrowthRecord = async (date: string) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/growth-records/${date}`, { method: 'DELETE' });
+    const json = await res.json();
+    return res.ok && json.success;
+  } catch (e) {
+    console.error('删除生长记录失败', e);
+    return false;
+  }
+};
+
+// 获取所有地块（用于生长记录的地块选择）
+export const getLandingPlots = async () => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/plots`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const result = await res.json();
+    if (!result.success || !result.data) return [];
+
+    // Return plots data
+    return result.data;
+  } catch (e) {
+    console.error('获取地块列表失败', e);
+    return [];
+  }
+};
+
 // 新增的hero管理方法
 export const getAllHeroConfigs = () => apiClient.getAllHeroConfigs();
 export const getHeroConfigById = (id: string) => apiClient.getHeroConfigById(id);

@@ -175,11 +175,90 @@ export async function uploadWeatherIcon(fileBuffer: Buffer, fileName: string): P
   }
 }
 
+/**
+ * 上传等级模板图标
+ */
+export async function uploadGradeIcon(fileBuffer: Buffer, fileName: string): Promise<string> {
+  try {
+    const timestamp = Date.now();
+    const key = `azctea/模板管理/等级管理图标/${timestamp}_${fileName}`;
+
+    return await new Promise((resolve, reject) => {
+      cos.putObject(
+        {
+          Bucket: bucket!,
+          Region: region!,
+          Key: key,
+          Body: fileBuffer,
+          ContentLength: fileBuffer.length,
+        },
+        (err: any, data: any) => {
+          if (err) {
+            console.error('COS 上传失败', err);
+            return reject(err);
+          }
+
+          // 构建 https URL
+          const url = `https://${bucket}.cos.${region}.myqcloud.com/${key}`;
+          resolve(url);
+        }
+      );
+    });
+  } catch (error) {
+    console.error('uploadGradeIcon error', error);
+    throw error;
+  }
+}
+
+/**
+ * 上传生长记录图片，支持动态日期路径
+ */
+export async function uploadGrowthImage(fileBuffer: Buffer, fileName: string, recordDate: string): Promise<string> {
+  try {
+    const timestamp = Date.now();
+
+    // 解析日期，构造中文路径格式
+    const date = new Date(recordDate);
+    const year = date.getFullYear();
+    const month = date.getMonth() + 1; // getMonth() returns 0-11
+    const day = date.getDate();
+
+    const key = `azctea/生长过程管理/${year}年/${month}月/${day}日/${timestamp}_${fileName}`;
+
+    return await new Promise((resolve, reject) => {
+      cos.putObject(
+        {
+          Bucket: bucket!,
+          Region: region!,
+          Key: key,
+          Body: fileBuffer,
+          ContentLength: fileBuffer.length,
+        },
+        (err: any, data: any) => {
+          if (err) {
+            console.error('COS 上传失败', err);
+            return reject(err);
+          }
+
+          // 构建 https URL
+          const url = `https://${bucket}.cos.${region}.myqcloud.com/${key}`;
+          resolve(url);
+        }
+      );
+    });
+  } catch (error) {
+    console.error('uploadGrowthImage error', error);
+    throw error;
+  }
+}
+
 export default {
   uploadAvatar,
   uploadFile,
   deleteFile,
   uploadWeatherIcon,
+  uploadGradeIcon,
+  uploadGrowthImage,
 };
 
 
