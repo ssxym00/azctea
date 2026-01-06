@@ -14,11 +14,19 @@ const cos = new COS({
   SecretKey: secretKey,
 });
 
-export async function uploadAvatar(fileBuffer: Buffer, fileName: string, folder: string = ''): Promise<string> {
+export async function uploadAvatar(fileBuffer: Buffer, fileName: string, role: string = ''): Promise<string> {
   try {
     const timestamp = Date.now();
-    const safeFolder = folder ? `${folder.replace(/[^a-zA-Z0-9_-]/g, '')}` : 'general';
-    const key = `azctea/muban/avatars/${safeFolder}/${timestamp}_${fileName}`;
+
+    // 根据角色确定头像上传路径
+    const rolePathMap: Record<string, string> = {
+      'RECORDER': '记录人头像',
+      'TEA_MASTER': '制茶师头像',
+      'HARVEST_LEAD': '采摘队长头像',
+    };
+
+    const folderName = rolePathMap[role] || 'general';
+    const key = `azctea/模板管理/人员模板管理/${folderName}/${timestamp}_${fileName}`;
 
     return await new Promise((resolve, reject) => {
       cos.putObject(
@@ -132,10 +140,46 @@ export async function deleteFile(keyOrUrl: string): Promise<boolean> {
   }
 }
 
+/**
+ * 上传天气模板图标
+ */
+export async function uploadWeatherIcon(fileBuffer: Buffer, fileName: string): Promise<string> {
+  try {
+    const timestamp = Date.now();
+    const key = `azctea/模板管理/天气模板图标/${timestamp}_${fileName}`;
+
+    return await new Promise((resolve, reject) => {
+      cos.putObject(
+        {
+          Bucket: bucket!,
+          Region: region!,
+          Key: key,
+          Body: fileBuffer,
+          ContentLength: fileBuffer.length,
+        },
+        (err: any, data: any) => {
+          if (err) {
+            console.error('COS 上传失败', err);
+            return reject(err);
+          }
+
+          // 构建 https URL
+          const url = `https://${bucket}.cos.${region}.myqcloud.com/${key}`;
+          resolve(url);
+        }
+      );
+    });
+  } catch (error) {
+    console.error('uploadWeatherIcon error', error);
+    throw error;
+  }
+}
+
 export default {
   uploadAvatar,
   uploadFile,
   deleteFile,
+  uploadWeatherIcon,
 };
 
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { LayoutTemplate, Sprout, Package, CloudSun, FileBox, Settings } from 'lucide-react';
+import { LayoutTemplate, Sprout, ClipboardList, CloudSun, FileBox, Settings } from 'lucide-react';
 
 // 导航卡片数据
 const navigationCards = [
@@ -16,33 +16,33 @@ const navigationCards = [
     link: '/admin/landing',
   },
   {
-    id: 'harvests',
-    title: '采摘记录管理',
-    description: '记录每日鲜叶采摘数据',
+    id: 'growth',
+    title: '生长过程管理',
+    description: '记录农事活动、生长状态与环境监测',
     icon: Sprout,
-    textColor: 'text-orange-600',
-    bgColor: 'bg-orange-50',
-    hoverColor: 'hover:shadow-orange-100',
-    link: '/admin/harvests',
+    textColor: 'text-amber-600',
+    bgColor: 'bg-amber-50',
+    hoverColor: 'hover:shadow-amber-100',
+    link: '/admin/growth',
   },
   {
-    id: 'batches',
-    title: '制作批次管理',
-    description: '茶叶加工批次与工艺溯源',
-    icon: Package,
+    id: 'traceability',
+    title: '批次追溯管理',
+    description: '统一管理茶叶采摘记录与加工制作批次',
+    icon: ClipboardList,
     textColor: 'text-blue-600',
     bgColor: 'bg-blue-50',
     hoverColor: 'hover:shadow-blue-100',
-    link: '/admin/batches',
+    link: '/admin/traceability',
   },
   {
     id: 'adoption',
     title: '云养茶园管理',
     description: '管理认养方案与客户订单',
     icon: CloudSun,
-    textColor: 'text-amber-600',
-    bgColor: 'bg-amber-50',
-    hoverColor: 'hover:shadow-amber-100',
+    textColor: 'text-orange-600',
+    bgColor: 'bg-orange-50',
+    hoverColor: 'hover:shadow-orange-100',
     link: '/admin/adoption',
   },
   {

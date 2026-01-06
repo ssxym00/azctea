@@ -861,6 +861,67 @@ export const uploadHeroBackgroundImage = (file: File) => apiClient.uploadHeroBac
 export const uploadCategoryIcon = (file: File) => apiClient.uploadCategoryIcon(file);
 export const uploadCategoryCover = (file: File) => apiClient.uploadCategoryCover(file);
 
+// 天气模板相关方法
+export const getWeatherTemplates = async () => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/weather-templates`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const result = await res.json();
+    if (!result.success || !result.data) return [];
+    return result.data as Array<{ id: string; name: string; iconUrl: string; sortOrder: number; isActive: boolean; createdAt: string; updatedAt: string }>;
+  } catch (e) {
+    console.error('获取天气模板列表失败', e);
+    return [];
+  }
+};
+
+export const createWeatherTemplate = async (formData: FormData) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/weather-templates`, {
+      method: 'POST',
+      body: formData,
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      console.warn('创建天气模板失败', json);
+      return null;
+    }
+    return json.data;
+  } catch (e) {
+    console.error('上传并创建天气模板失败', e);
+    return null;
+  }
+};
+
+export const updateWeatherTemplate = async (id: string, formData: FormData) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/weather-templates/${id}`, {
+      method: 'PUT',
+      body: formData,
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      console.warn('更新天气模板失败', json);
+      return null;
+    }
+    return json.data;
+  } catch (e) {
+    console.error('更新天气模板失败', e);
+    return null;
+  }
+};
+
+export const deleteWeatherTemplate = async (id: string) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/weather-templates/${id}`, { method: 'DELETE' });
+    const json = await res.json();
+    return res.ok && json.success;
+  } catch (e) {
+    console.error('删除天气模板失败', e);
+    return false;
+  }
+};
+
 // 新增的hero管理方法
 export const getAllHeroConfigs = () => apiClient.getAllHeroConfigs();
 export const getHeroConfigById = (id: string) => apiClient.getHeroConfigById(id);

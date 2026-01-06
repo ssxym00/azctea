@@ -15,6 +15,7 @@ import assetRoutes from './routes/assets.routes';
 import footerRoutes from './routes/footer.routes';
 import heroRoutes from './routes/hero.routes';
 import uploadRoutes from './routes/upload.routes';
+import weatherTemplatesRoutes from './routes/weather-templates.routes';
 
 // 环境变量已通过 import 'dotenv/config' 加载
 
@@ -54,6 +55,7 @@ app.use('/api/footer', footerRoutes);
 app.use('/api/hero', heroRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/personnel', personnelRoutes);
+app.use('/api/weather-templates', weatherTemplatesRoutes);
 app.use('/api/upload', uploadRoutes);
 
 // 404 处理

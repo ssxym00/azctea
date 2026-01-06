@@ -254,3 +254,16 @@ model Personnel {
 
   @@map("personnel")
 }
+
+// 天气模板模型
+model WeatherTemplate {
+  id        String   @id @default(cuid())
+  name      String   // e.g., "Sunny", "Cloudy"
+  iconUrl   String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("weather_templates")
+}
