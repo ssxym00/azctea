@@ -184,9 +184,10 @@ class ApiClient {
   /**
    * 获取所有人员（Personnel）
    */
-  async getPersonnel(): Promise<Array<{ id: number; name: string; role: 'RECORDER' | 'HARVEST_LEAD' | 'TEA_MASTER'; avatar?: string; experienceYears?: number | null }>> {
+  async getPersonnel(role?: string): Promise<Array<{ id: number; name: string; role: 'RECORDER' | 'HARVEST_LEAD' | 'TEA_MASTER'; avatar?: string; experienceYears?: number | null }>> {
     try {
-      const res = await fetch(`${this.baseUrl}/personnel`, { cache: 'no-store' });
+      const url = role ? `${this.baseUrl}/personnel?role=${encodeURIComponent(role)}` : `${this.baseUrl}/personnel`;
+      const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) return [];
       const result = await res.json();
       if (!result.success || !result.data) return [];
@@ -922,6 +923,31 @@ export const deleteWeatherTemplate = async (id: string) => {
   }
 };
 
+// Personnel templates (for recorder dropdown / avatar)
+export const getPersonnelTemplates = async () => {
+  try {
+    // Prefer server-side filtered request
+    let data = await apiClient.getPersonnel('RECORDER');
+    // Fallback: if server returns empty (older deployments), fetch all and filter locally
+    if (!data || data.length === 0) {
+      const all = await apiClient.getPersonnel();
+      data = (all || []).filter((p: any) => {
+        const roleVal = (p.role || '').toString().toUpperCase();
+        return roleVal === 'RECORDER';
+      });
+    }
+    // Map to template shape expected by frontend components
+    return (data || []).map((p: any) => ({
+      id: String(p.id),
+      name: p.name,
+      avatarUrl: p.avatar || p.avatarUrl || null,
+    }));
+  } catch (e) {
+    console.error('getPersonnelTemplates failed', e);
+    return [];
+  }
+};
+
 // 等级模板相关方法
 export const getGradeTemplates = async () => {
   try {
@@ -1118,6 +1144,19 @@ export const getGrowthStats = async (month: string) => {
   } catch (e) {
     console.error('获取生长统计失败', e);
     return null;
+  }
+};
+
+export const getGrowthCalendarData = async (month: string) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/growth-records/calendar/${month}`, { cache: 'no-store' });
+    if (!res.ok) return {};
+    const result = await res.json();
+    if (!result.success) return {};
+    return result.data || {};
+  } catch (e) {
+    console.error('获取生长日历数据失败', e);
+    return {};
   }
 };
 

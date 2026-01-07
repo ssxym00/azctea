@@ -14,6 +14,7 @@ function Calendar({
   className,
   classNames,
   showOutsideDays = true,
+  dateIndicators,
   ...props
 }: CalendarProps) {
   return (
@@ -43,7 +44,7 @@ function Calendar({
         day: "h-9 w-9 sm:h-10 sm:w-10 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-green-50/50 [&:has([aria-selected])]:bg-green-50 first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
         day_button: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-9 w-9 p-0 font-normal aria-selected:opacity-100 hover:bg-green-100 hover:text-green-900 flex items-center justify-center rounded-full"
+          "h-9 w-9 p-0 font-normal aria-selected:opacity-100 hover:bg-green-100 hover:text-green-900 flex items-center justify-center rounded-full relative overflow-visible"
         ),
 
         // States

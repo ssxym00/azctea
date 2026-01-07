@@ -68,7 +68,9 @@ router.post('/', upload.single('avatar'), async (req: Request, res: Response) =>
 // GET /api/personnel
 router.get('/', async (req: Request, res: Response) => {
   try {
-    const list = await prisma.personnel.findMany({ orderBy: { createdAt: 'desc' } });
+    const roleQuery = (req.query.role as string | undefined)?.toUpperCase();
+    const whereClause = roleQuery ? { role: roleQuery } : undefined;
+    const list = await prisma.personnel.findMany({ where: whereClause as any, orderBy: { createdAt: 'desc' } });
     const response: ApiResponse<typeof list> = { success: true, data: list };
     res.json(response);
   } catch (error) {

@@ -5,8 +5,9 @@ import { format } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import GrowthDailyForm from '@/components/admin/growth-daily-form';
 // Ensure this import path is correct based on your project structure
-import { getGrowthStats } from '@/lib/api-client';
+import { getGrowthStats, getGrowthCalendarData } from '@/lib/api-client';
 
 interface Stats {
   totalDays: number;
@@ -17,17 +18,44 @@ export default function GrowthPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [month, setMonth] = useState<Date>(new Date()); // For Calendar view
   const [stats, setStats] = useState<Stats>({ totalDays: 0, farmingDays: 0 });
+  const [calendarData, setCalendarData] = useState<Record<string, { hasRecord: boolean; hasFarming: boolean }>>({});
 
-  // Load stats when month changes
+  // Load stats and calendar data when month changes
   useEffect(() => {
     const monthStr = format(month, 'yyyy-MM');
+
+    // Load stats
     getGrowthStats(monthStr).then((data) => {
         // Handle potential null/undefined response safely
         if (data) {
             setStats(data);
         }
     });
+
+    // Load calendar indicators
+    getGrowthCalendarData(monthStr).then((data) => {
+        console.debug('[GrowthPage] loaded calendar indicators for', monthStr, data);
+        setCalendarData(data || {});
+    });
   }, [month]);
+
+  // Refresh stats and calendar data helper to be passed to child forms
+  const refreshStats = async () => {
+    try {
+      const monthStr = format(month, 'yyyy-MM');
+
+      // Refresh stats
+      const statsData = await getGrowthStats(monthStr);
+      if (statsData) setStats(statsData);
+
+      // Refresh calendar indicators
+      const calendarData = await getGrowthCalendarData(monthStr);
+      console.debug('[GrowthPage] refreshed calendar indicators for', monthStr, calendarData);
+      setCalendarData(calendarData || {});
+    } catch (e) {
+      console.error('刷新数据失败', e);
+    }
+  };
 
   // Calculate record rate
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
@@ -52,15 +80,51 @@ export default function GrowthPage() {
           {/* Calendar */}
           <Card className="shadow-sm border-slate-200 bg-white">
             <CardContent className="p-3 flex justify-center">
-              <Calendar
-                mode="single"
-                selected={date}
-                onSelect={setDate}
-                month={month}
-                onMonthChange={setMonth}
-                locale={zhCN}
-                className="rounded-md w-fit mx-auto"
-              />
+              {/*
+                Convert calendarData map into modifier arrays:
+                - farmingDays: dates with hasFarming === true
+                - recordDays: dates with hasRecord === true && !hasFarming
+              */}
+              {(() => {
+                const farmingDays: Date[] = [];
+                const recordDays: Date[] = [];
+                Object.entries(calendarData || {}).forEach(([k, v]) => {
+                  try {
+                    const d = new Date(k);
+                    if (!isNaN(d.getTime())) {
+                      // Prefer explicit farmingType if backend provided it; otherwise fall back to boolean.
+                      const maybeType = (v as any).farmingType;
+                      const typeStr = maybeType ? String(maybeType).trim().toLowerCase() : '';
+                      const isFarming = typeStr !== '' ? (typeStr !== 'none') : !!v.hasFarming;
+
+                      if (isFarming) farmingDays.push(d);
+                      else if (v.hasRecord) recordDays.push(d);
+                    }
+                  } catch (e) {
+                    // ignore
+                  }
+                });
+
+                return (
+                  <Calendar
+                    mode="single"
+                    selected={date}
+                    onSelect={setDate}
+                    month={month}
+                    onMonthChange={setMonth}
+                    locale={zhCN}
+                    className="rounded-md w-fit mx-auto"
+                    modifiers={{
+                      farming: farmingDays,
+                      record: recordDays,
+                    }}
+                    modifiersClassNames={{
+                      farming: 'bg-blue-100 text-blue-700 font-bold hover:bg-blue-200 rounded-md',
+                      record: 'bg-green-100 text-green-700 font-bold hover:bg-green-200 rounded-md',
+                    }}
+                  />
+                );
+              })()}
             </CardContent>
           </Card>
 
@@ -107,21 +171,25 @@ export default function GrowthPage() {
 
         {/* === RIGHT CONTENT (Form Placeholder) === */}
         <div className="lg:col-span-9">
-           <Card className="min-h-[600px] border-slate-200 shadow-sm flex flex-col items-center justify-center bg-slate-50 border-dashed">
-              <div className="text-center space-y-3">
-                 <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto shadow-sm border border-slate-100 text-slate-400">
-                    📅
-                 </div>
-                 <div>
-                    <p className="text-lg font-medium text-slate-900">
-                    {date ? format(date, 'yyyy年M月d日', { locale: zhCN }) : '未选择日期'}
-                    </p>
-                    <p className="text-sm text-slate-500 mt-1">
-                    请在左侧日历选择日期开始编写生长日记
-                    </p>
-                 </div>
-              </div>
-           </Card>
+          {date ? (
+            <GrowthDailyForm date={date} onSuccess={refreshStats} />
+          ) : (
+            <Card className="min-h-[600px] border-slate-200 shadow-sm flex flex-col items-center justify-center bg-slate-50 border-dashed">
+               <div className="text-center space-y-3">
+                  <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto shadow-sm border border-slate-100 text-slate-400">
+                     📅
+                  </div>
+                  <div>
+                     <p className="text-lg font-medium text-slate-900">
+                     未选择日期
+                     </p>
+                     <p className="text-sm text-slate-500 mt-1">
+                     请在左侧日历选择日期开始编写生长日记
+                     </p>
+                  </div>
+               </div>
+            </Card>
+          )}
         </div>
 
       </div>
